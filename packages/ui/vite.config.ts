@@ -8,7 +8,7 @@ export default defineConfig({
   base: "./",
   plugins: [react()],
   // Use @wafflecad/core's source directly: no build step needed first, and edits to core hot-reload in dev.
-  resolve: { alias: { "@wafflecad/core": path.resolve(__dirname, "../core/src/index.ts") } },
+  resolve: { alias: { "@wafflecad/core": path.resolve(import.meta.dirname, "../core/src/index.ts") } },
   server: {
     port: 5173,
     // Proxies relative /api/* calls to @wafflecad/server during `npm run dev:web`,

@@ -29,7 +29,7 @@ mirror image and the dimensions all follow.
 
 ## Quick start
 
-Requires Node.js 22.5 or newer.
+Requires Node.js 22.12 or newer.
 
 ```sh
 npm install
@@ -211,7 +211,7 @@ npm run test:e2e:pages # same for the static build; needs `npm run build:pages` 
 ## Static hosting (GitHub Pages)
 
 The UI also builds as a plain static site with **no server at all** -- this is
-what the `Deploy to GitHub Pages` workflow publishes
+what the `Deploy to GitHub Pages` CI job publishes from `main` once the checks pass
 (live at <https://prohfesor.github.io/symmetrical-waffle/>). In this flavour:
 
 - there are no accounts or sign-in; **Save in Browser** keeps projects in the
@@ -249,7 +249,7 @@ docker build -t wafflecad .
 docker run -p 8787:8787 -v wafflecad-data:/data --env-file packages/server/.env wafflecad
 ```
 
-Or without Docker, on any host with Node 22+:
+Or without Docker, on any host with Node 22.12+:
 
 ```sh
 npm run start:web   # builds everything, then runs @wafflecad/server (which serves the built ui)
