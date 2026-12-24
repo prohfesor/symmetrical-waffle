@@ -150,6 +150,12 @@ export function finishActiveTool(tool: ToolId, session: ToolSession): Step {
   return keep(session);
 }
 
+/** Switching away from `tool`: a polyline with enough points is finished, anything else in progress is dropped. */
+export function leaveTool(tool: ToolId, session: ToolSession): Step {
+  const { commit } = tool === "polyline" ? finishPolyline(session) : keep(session);
+  return { session: EMPTY_SESSION, commit };
+}
+
 /** Two-click dimension flow: first click picks the entity, second places the dimension. */
 function advanceDimension(
   session: ToolSession,

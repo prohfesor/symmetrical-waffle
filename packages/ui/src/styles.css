@@ -787,3 +787,38 @@ kbd {
   width: 100%;
   min-width: 0;
 }
+
+.set-aside-panel {
+  background: var(--hover);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px;
+}
+
+.set-aside-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.set-aside-item span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.set-aside-item button {
+  padding: 3px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.crash-screen {
+  max-width: 560px;
+  margin: 15vh auto 0;
+  padding: 0 20px;
+}

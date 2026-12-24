@@ -34,6 +34,11 @@ export function saveProjectFile(defaultName: string, document: DrawingDocument, 
   ]);
 }
 
+/** Saves an autosaved project as it was stored; it opens like any other project file. */
+export function saveRecoveryFile(text: string): Promise<boolean> {
+  return saveText("recovered.wafflecad.json", text, "application/json", "Parametric CAD Project", ["wafflecad.json", "json"]);
+}
+
 export function exportDxfFile(defaultName: string, dxf: string): Promise<boolean> {
   return saveText(defaultName, dxf, "application/dxf", "DXF Drawing", ["dxf"]);
 }

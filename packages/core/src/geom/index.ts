@@ -5,3 +5,4 @@ export * from "./bounds.js";
 export * from "./format.js";
 export * from "./flatten.js";
 export * from "./document.js";
+export * from "./validate.js";

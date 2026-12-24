@@ -1,4 +1,4 @@
-import { createEmptyDocument, DOCUMENT_FORMAT_VERSION, DrawingDocument } from "@wafflecad/core";
+import { createEmptyDocument, dimensionProblem, DOCUMENT_FORMAT_VERSION, DrawingDocument, entityProblem } from "@wafflecad/core";
 import type { Project } from "../state/reducer.js";
 
 export const PROJECT_FORMAT_VERSION = 1;
@@ -27,6 +27,15 @@ export function normalizeDocument(raw: unknown): DrawingDocument {
   }
   if (typeof doc.formatVersion === "number" && doc.formatVersion > DOCUMENT_FORMAT_VERSION) {
     throw new ProjectFormatError(`This drawing was made by a newer version of the app (format ${doc.formatVersion}); update to open it`);
+  }
+  for (const [items, problemOf] of [
+    [doc.entities, entityProblem],
+    [doc.dimensions, dimensionProblem],
+  ] as const) {
+    for (const item of items) {
+      const problem = problemOf(item);
+      if (problem) throw new ProjectFormatError(`The drawing is damaged: ${problem}`);
+    }
   }
   return { ...createEmptyDocument(), ...doc, entities: doc.entities, dimensions: doc.dimensions };
 }

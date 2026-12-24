@@ -337,7 +337,8 @@ export function PropertyPanel() {
         <h3>
           {entity.kind} -- {entity.id}
         </h3>
-        <EntityFields entity={entity} />
+        {/* Keyed, so a half-typed value can never carry over to the next selected entity. */}
+        <EntityFields key={entity.id} entity={entity} />
         <button className="danger" onClick={() => dispatch({ type: "REMOVE_ENTITY", id: entity.id })}>
           Delete
         </button>
@@ -352,7 +353,7 @@ export function PropertyPanel() {
     <div className="panel property-panel">
       <h3>dimension -- {dimension.id}</h3>
       {resolvedDim && <p className="resolved-hint">value = {resolvedDim.text}</p>}
-      <DimensionFields dimension={dimension} />
+      <DimensionFields key={dimension.id} dimension={dimension} />
       <button className="danger" onClick={() => dispatch({ type: "REMOVE_DIMENSION", id: dimension.id })}>
         Delete
       </button>

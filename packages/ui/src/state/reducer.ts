@@ -32,6 +32,10 @@ export interface Project {
 export interface AppState extends Project {
   /** The project as last loaded or saved; differing from the current one means unsaved changes. */
   baseline: Project;
+  /** Changes whenever a different project is loaded or started, so a slow save can tell that its project is gone. */
+  projectSerial: number;
+  /** True while the drawing is still exactly what the share link in the address bar points at. */
+  openedFromLink: boolean;
   selection: Selection;
   tool: ToolId;
   viewport: Viewport;
@@ -53,9 +57,10 @@ export interface AppState extends Project {
 export type Action =
   // Whole-project changes. Each is atomic, so the document, its params and its cloud link can never get out of step.
   /** `restored` marks work recovered from autosave: it is loaded but still counts as unsaved. */
-  | { type: "LOAD_PROJECT"; project: Project; binding: CloudBinding | null; restored?: boolean }
+  | { type: "LOAD_PROJECT"; project: Project; binding: CloudBinding | null; restored?: boolean; fromLink?: boolean }
   | { type: "NEW_PROJECT" }
-  | { type: "MARK_SAVED"; binding?: CloudBinding | null }
+  /** `project` and `serial` are what was handed to the save: edits made since then are still unsaved. */
+  | { type: "MARK_SAVED"; project: Project; serial: number; binding?: CloudBinding | null }
   // Editing
   | { type: "SET_PARAMS_TEXT"; text: string }
   | { type: "SET_DOCUMENT_TITLE"; title: string }
@@ -79,7 +84,8 @@ export type Action =
   // Account
   | { type: "SET_STORAGE"; storage: StorageMode }
   | { type: "SET_CLOUD_USER"; user: CloudUser | null; loginMode: LoginMode }
-  | { type: "SET_CLOUD_BINDING"; binding: CloudBinding | null };
+  | { type: "SET_CLOUD_BINDING"; binding: CloudBinding | null }
+  | { type: "SET_CLOUD_VISIBILITY"; id: string; visibility: CloudBinding["visibility"] };
 
 export const DEFAULT_VIEWPORT: Viewport = { centerX: 60, centerY: 40, zoom: 4 };
 
@@ -88,6 +94,8 @@ export function createInitialState(): AppState {
   return {
     ...project,
     baseline: project,
+    projectSerial: 0,
+    openedFromLink: false,
     selection: null,
     tool: "select",
     viewport: DEFAULT_VIEWPORT,
@@ -109,6 +117,11 @@ export function isDirty(state: AppState): boolean {
   return state.document !== state.baseline.document || state.paramsText !== state.baseline.paramsText;
 }
 
+/** True while a dialog covers the editor, when the editor's own keyboard shortcuts must not act. */
+export function isDialogOpen(state: AppState): boolean {
+  return state.printDialogOpen || state.loginDialogOpen || state.helpDialogOpen;
+}
+
 function withDocument(state: AppState, patch: Partial<DrawingDocument>): AppState {
   return { ...state, document: { ...state.document, ...patch } };
 }
@@ -127,12 +140,24 @@ function dropSelection(selection: Selection, kind: "entity" | "dimension", id: s
 }
 
 export function reducer(state: AppState, action: Action): AppState {
+  const next = reduce(state, action);
+  // Once edited or saved, the drawing is no longer the one the link points at.
+  const leftLink =
+    state.openedFromLink &&
+    action.type !== "LOAD_PROJECT" &&
+    (action.type === "MARK_SAVED" || next.document !== state.document || next.paramsText !== state.paramsText);
+  return leftLink ? { ...next, openedFromLink: false } : next;
+}
+
+function reduce(state: AppState, action: Action): AppState {
   switch (action.type) {
     case "LOAD_PROJECT":
       return {
         ...state,
         ...action.project,
         baseline: action.restored ? state.baseline : action.project,
+        projectSerial: state.projectSerial + 1,
+        openedFromLink: action.fromLink === true,
         selection: null,
         cloudBinding: action.binding,
       };
@@ -141,12 +166,13 @@ export function reducer(state: AppState, action: Action): AppState {
         document: { ...createEmptyDocument(), units: state.document.units, title: "Untitled" },
         paramsText: BLANK_PARAMS_TEXT,
       };
-      return { ...state, ...project, baseline: project, selection: null, cloudBinding: null };
+      return { ...state, ...project, baseline: project, projectSerial: state.projectSerial + 1, selection: null, cloudBinding: null };
     }
     case "MARK_SAVED":
+      if (action.serial !== state.projectSerial) return state; // another project has been opened meanwhile
       return {
         ...state,
-        baseline: { document: state.document, paramsText: state.paramsText },
+        baseline: action.project,
         cloudBinding: action.binding === undefined ? state.cloudBinding : action.binding,
       };
 
@@ -210,5 +236,10 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, cloudUser: action.user, cloudLoginMode: action.loginMode, cloudBinding: action.user ? state.cloudBinding : null };
     case "SET_CLOUD_BINDING":
       return { ...state, cloudBinding: action.binding };
+    case "SET_CLOUD_VISIBILITY":
+      // By id, for the same reason: the project may have been closed while the request was under way.
+      return state.cloudBinding?.id === action.id
+        ? { ...state, cloudBinding: { ...state.cloudBinding, visibility: action.visibility } }
+        : state;
   }
 }

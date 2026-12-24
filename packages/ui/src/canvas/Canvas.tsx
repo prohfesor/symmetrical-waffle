@@ -1,12 +1,22 @@
 import { Vec2 } from "@wafflecad/core";
 import React, { useEffect, useRef, useState } from "react";
-import type { Viewport } from "../state/reducer.js";
+import { isDialogOpen, type Viewport } from "../state/reducer.js";
 import { useAppState, useDispatch, useResolvedDrawing } from "../state/store.js";
 import { isDraggableFreePoint, withMovedPoint } from "../tools/pointAccess.js";
+import { commitFocusedField } from "../util/focus.js";
 import { hitTestAxes, hitTestDimensions, hitTestEntities } from "./hitTest.js";
 import { renderScene } from "./renderer.js";
 import { findSnapPoint, ResolvedClickPoint, resolveClickPoint, snapAngleAround, snapToGrid, SnapResult } from "./snapping.js";
-import { advanceTool, angleSnapReference, EMPTY_SESSION, finishActiveTool, finishPolyline, Step, ToolSession } from "./toolSession.js";
+import {
+  advanceTool,
+  angleSnapReference,
+  EMPTY_SESSION,
+  finishActiveTool,
+  finishPolyline,
+  leaveTool,
+  Step,
+  ToolSession,
+} from "./toolSession.js";
 import { CanvasSize, panViewport, screenToWorld, zoomViewportAt } from "./transform.js";
 import { isTypingTarget, useModifierKeys } from "./useModifierKeys.js";
 
@@ -57,8 +67,14 @@ export function Canvas() {
   const snapRadius = SNAP_PX / state.viewport.zoom;
   const hitRadius = HIT_PX / state.viewport.zoom;
 
-  // Switching tools abandons whatever was half-drawn.
-  useEffect(() => setSession(EMPTY_SESSION), [state.tool]);
+  // Switching tools finishes a polyline and abandons anything else half-drawn.
+  const previousTool = useRef(state.tool);
+  useEffect(() => {
+    if (previousTool.current === state.tool) return;
+    applyStep(leaveTool(previousTool.current, session));
+    previousTool.current = state.tool;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a tool change matters, not what is drawn meanwhile
+  }, [state.tool]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -83,7 +99,7 @@ export function Canvas() {
   // Escape cancels the shape in progress (or a point drag); Enter finishes a polyline.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (isTypingTarget(e.target)) return;
+      if (isTypingTarget(e.target) || isDialogOpen(state)) return;
       if (e.key === "Escape") {
         setSession(EMPTY_SESSION);
         setDrag(null);
@@ -161,6 +177,8 @@ export function Canvas() {
   }
 
   function onPointerDown(e: React.PointerEvent) {
+    // The browser moves the focus only after this event, too late for a field that this click is about to replace.
+    commitFocusedField();
     (e.target as Element).setPointerCapture?.(e.pointerId);
     const raw = eventWorld(e);
 

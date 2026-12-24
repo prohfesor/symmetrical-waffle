@@ -1,7 +1,7 @@
 import { ResolvedDrawing, ResolvedEntity } from "@wafflecad/core";
 import { describe, expect, it } from "vitest";
 import { ClickPoint } from "../tools/build.js";
-import { advanceTool, angleSnapReference, EMPTY_SESSION, finishActiveTool, finishPolyline, ToolSession } from "./toolSession.js";
+import { advanceTool, angleSnapReference, EMPTY_SESSION, finishActiveTool, finishPolyline, leaveTool, ToolSession } from "./toolSession.js";
 
 const at = (x: number, y: number, snapRef: string | null = null): ClickPoint => ({ world: { x, y }, snapRef });
 const emptyDrawing = { entities: [], dimensions: [], namedPoints: {}, issues: [], bounds: null } as unknown as ResolvedDrawing;
@@ -52,6 +52,20 @@ describe("arc", () => {
   it("an end angle 'before' the start wraps counter-clockwise", () => {
     const { commit } = play("arc", [at(0, 0), at(0, 10), at(10, 0)]); // 90 -> 0
     expect(commit).toMatchObject({ entity: { startAngle: 90, endAngle: 360 } });
+  });
+});
+
+describe("switching tools", () => {
+  it("REGRESSION: finishes a polyline in progress instead of losing it", () => {
+    const { session } = play("polyline", [at(0, 0), at(10, 0), at(10, 10)]);
+    const step = leaveTool("polyline", session);
+    expect(step.session).toEqual(EMPTY_SESSION);
+    expect(step.commit).toMatchObject({ entity: { kind: "polyline", segments: [{ dx: 10 }, { dy: 10 }] } });
+  });
+
+  it("drops anything that isn't a shape yet", () => {
+    expect(leaveTool("polyline", play("polyline", [at(0, 0)]).session)).toEqual({ session: EMPTY_SESSION });
+    expect(leaveTool("line", play("line", [at(0, 0)]).session)).toEqual({ session: EMPTY_SESSION });
   });
 });
 
