@@ -77,15 +77,33 @@ export function HelpDialog() {
               </tr>
               <tr>
                 <td>
-                  <kbd>D</kbd> Linear Dim
+                  <kbd>D</kbd> Length dimension
                 </td>
                 <td>Click a line, then click where to place the dimension line (distance/side sets the offset).</td>
               </tr>
               <tr>
                 <td>
-                  <kbd>K</kbd> Radius Dim
+                  <kbd>T</kbd> Distance dimension
+                </td>
+                <td>Click two points of the drawing -- corners, centers, line ends -- then click where to place the dimension line.</td>
+              </tr>
+              <tr>
+                <td>
+                  <kbd>K</kbd> Radius dimension
                 </td>
                 <td>Click a circle or arc, then click where to place the leader line.</td>
+              </tr>
+              <tr>
+                <td>
+                  <kbd>O</kbd> Diameter dimension
+                </td>
+                <td>Click a circle, then click where to place the leader line.</td>
+              </tr>
+              <tr>
+                <td>
+                  <kbd>G</kbd> Angle dimension
+                </td>
+                <td>Click an arc, then click where to place the angle it spans.</td>
               </tr>
             </tbody>
           </table>

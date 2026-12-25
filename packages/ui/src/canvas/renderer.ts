@@ -147,7 +147,7 @@ function drawDrawing(
 export interface RenderOptions {
   drawing: ResolvedDrawing;
   selection: Selection;
-  /** Entities chosen by the mirror tool so far (highlighted). */
+  /** Entities chosen by the mirror or a dimension tool so far (highlighted). */
   pickedIds: string[];
   pendingPoints: Vec2[];
   hoverWorld: Vec2 | null;

@@ -15,6 +15,7 @@ import {
   finishActiveTool,
   finishPolyline,
   leaveTool,
+  picksExistingPoint,
   Step,
   ToolSession,
   undoToolClick,
@@ -104,7 +105,7 @@ export function Canvas() {
     renderScene(ctx, size, state.viewport, {
       drawing,
       selection: state.selection,
-      pickedIds: session.picked,
+      pickedIds: session.dimTarget === null ? session.picked : [session.dimTarget],
       pendingPoints: session.clicks.map((c) => c.world),
       hoverWorld: hover,
       snapWorld: snap?.point ?? null,
@@ -157,12 +158,17 @@ export function Canvas() {
   function locate(raw: Vec2): { world: Vec2; snapRef: string | null; preview: ResolvedClickPoint | null } {
     const angleRef = shift ? angleSnapReference(state.tool, session) : null;
     if (angleRef) return { world: snapAngleAround(angleRef, raw), snapRef: null, preview: null };
+    const pointOnly = picksExistingPoint(state.tool, session);
     const resolved = resolveClickPoint(raw, drawing, {
-      objectSnap: state.objectSnap,
+      objectSnap: state.objectSnap || pointOnly,
       gridSnap: state.gridSnap,
       objectSnapRadius: snapRadius,
     });
-    return { world: resolved.point, snapRef: resolved.ref, preview: state.tool === "select" ? null : resolved };
+    return {
+      world: resolved.point,
+      snapRef: resolved.ref,
+      preview: state.tool === "select" || (pointOnly && !resolved.ref) ? null : resolved,
+    };
   }
 
   /** Where a dragged point lands: onto another entity's point if object snap is on, else the grid. */

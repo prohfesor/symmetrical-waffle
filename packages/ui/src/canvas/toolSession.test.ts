@@ -8,6 +8,7 @@ import {
   finishActiveTool,
   finishPolyline,
   leaveTool,
+  picksExistingPoint,
   ToolSession,
   undoToolClick,
 } from "./toolSession.js";
@@ -154,6 +155,55 @@ describe("dimension tools", () => {
     const picked = advanceTool("dim-radius", EMPTY_SESSION, at(5, 0), { x: 5, y: 0 }, drawingOf(circle), 1);
     const placed = advanceTool("dim-radius", picked.session, at(9, 0), { x: 9, y: 0 }, drawingOf(circle), 1);
     expect(placed.commit).toMatchObject({ dimension: { target: { kind: "circleRadius", entityId: "c1" }, displayOffset: 4 } });
+  });
+
+  const arc = {
+    id: "a1",
+    kind: "arc",
+    center: { x: 0, y: 0 },
+    radius: 5,
+    startAngleDeg: 0,
+    endAngleDeg: 90,
+    startPoint: { x: 5, y: 0 },
+    endPoint: { x: 0, y: 5 },
+  } as ResolvedEntity;
+
+  it("a diameter dimension targets circles only", () => {
+    expect(play("dim-diameter", [at(5, 0)], drawingOf(arc)).session.dimTarget).toBeNull();
+    const { commit } = play("dim-diameter", [at(5, 0), at(0, 8)], drawingOf(circle));
+    expect(commit).toMatchObject({ dimension: { target: { kind: "circleDiameter", entityId: "c1" }, displayOffset: 3 } });
+  });
+
+  it("an angle dimension targets arcs only, inside or outside them", () => {
+    expect(play("dim-angle", [at(5, 0)], drawingOf(circle)).session.dimTarget).toBeNull();
+    const { commit } = play("dim-angle", [at(5, 0), at(3, 0)], drawingOf(arc));
+    expect(commit).toMatchObject({ dimension: { target: { kind: "arcAngle", entityId: "a1" }, displayOffset: -2 } });
+  });
+
+  describe("distance", () => {
+    const from = at(0, 0, "r.corner0");
+    const to = at(10, 0, "c.center");
+
+    it("takes two existing points, then the place of the dimension line", () => {
+      const { commit, session } = play("dim-distance", [from, to, at(4, -7)]);
+      expect(session).toEqual(EMPTY_SESSION);
+      expect(commit).toMatchObject({
+        kind: "dimension",
+        dimension: { target: { kind: "pointDistance", from: "r.corner0", to: "c.center" }, displayOffset: -7 },
+      });
+    });
+
+    it("ignores clicks that hit no point, and the same point twice", () => {
+      expect(play("dim-distance", [at(3, 3)]).session.clicks).toHaveLength(0);
+      expect(play("dim-distance", [from, at(3, 3), from, at(0, 0, "l.p1")]).session.clicks).toHaveLength(1);
+    });
+
+    it("needs existing points only until both are picked, and undo returns to picking", () => {
+      const { session } = play("dim-distance", [from, to]);
+      expect(picksExistingPoint("dim-distance", session)).toBe(false);
+      expect(picksExistingPoint("dim-distance", undoToolClick(session)!)).toBe(true);
+      expect(picksExistingPoint("line", EMPTY_SESSION)).toBe(false);
+    });
   });
 
   it("gives up cleanly if the picked entity vanished", () => {

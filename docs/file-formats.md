@@ -82,15 +82,13 @@ or anchored to another entity's named point,
 A dimension has an `id`, a `target`, a `displayOffset` (how far from the
 geometry it is drawn, in mm) and an optional `precision` (decimals).
 
-| `target.kind`                | Other fields                                         | In the editor |
-| ---------------------------- | ---------------------------------------------------- | ------------- |
-| `lineLength`                 | `entityId`                                           | Linear Dim    |
-| `circleRadius`, `arcRadius`  | `entityId`                                           | Radius Dim    |
-| `circleDiameter`, `arcAngle` | `entityId`                                           | file only     |
-| `pointDistance`              | `from`, `to`: named points such as `"plate.corner0"` | file only     |
-
-"File only" dimensions are drawn, exported and editable (offset and
-precision) like the others; there is just no tool yet that creates them.
+| `target.kind`               | Other fields                                         | Tool     |
+| --------------------------- | ---------------------------------------------------- | -------- |
+| `lineLength`                | `entityId`                                           | Length   |
+| `pointDistance`             | `from`, `to`: named points such as `"plate.corner0"` | Distance |
+| `circleRadius`, `arcRadius` | `entityId`                                           | Radius   |
+| `circleDiameter`            | `entityId`                                           | Diameter |
+| `arcAngle`                  | `entityId`                                           | Angle    |
 
 ## DXF export
 

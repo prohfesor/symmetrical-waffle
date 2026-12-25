@@ -55,7 +55,7 @@ see formulas, a mirror and dimensions at work.
 | `S`                                      | Select: click to select, drag a free point to move it                                               |
 | `L` `C` `R` `A` `P`                      | Line, Circle, Rectangle, Arc, Polyline (Enter, double-click or switching tools finishes a polyline) |
 | `M`                                      | Mirror: click the entities, press Enter, then click two points for the axis                         |
-| `D` `K`                                  | Linear dimension, Radius dimension                                                                  |
+| `D` `T` `K` `O` `G`                      | Dimensions: length, distance between two points, radius, diameter, angle of an arc                  |
 | `F3` / `F9`                              | Toggle object snap / 1 mm grid snap                                                                 |
 | `Shift`                                  | While placing a point: constrain the direction to 15° steps                                         |
 | `Ctrl+Z` / `Ctrl+Shift+Z`, `Ctrl+Y`      | Undo (while drawing: the last click) / redo; `Cmd` on a Mac                                         |
@@ -70,9 +70,7 @@ Shortcuts follow the physical key, so they work on any keyboard layout. The
 - There is no constraint solver ("make these two lines parallel"): shapes
   connect by anchoring points. [Why](docs/architecture.md#why-there-is-no-constraint-solver).
 - One layer; no hatching, filled regions or text entities.
-- The dimension tools make length and radius dimensions. Diameter, angle and
-  point-to-point dimensions are drawn and exported, but can only be added by
-  [editing the project file](docs/file-formats.md#dimensions).
+- Angle dimensions measure arcs, not the angle between two lines.
 - Dragging moves only an entity's own point, such as a line's start or a
   circle's center. Other vertices are edited in the Properties panel.
 - In PDFs, characters outside Latin-1 (such as Cyrillic) are transliterated.
