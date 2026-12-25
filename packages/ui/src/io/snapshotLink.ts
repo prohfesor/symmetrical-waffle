@@ -1,4 +1,4 @@
-import type { Project } from "../state/reducer.js";
+import type { Project } from "../project.js";
 import { normalizeDocument } from "./projectFile.js";
 
 /**

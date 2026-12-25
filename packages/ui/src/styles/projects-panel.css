@@ -1,0 +1,92 @@
+.sidebar.projects {
+  width: 240px;
+  padding: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--border-subtle);
+  background: var(--panel-bg);
+  transition:
+    width 0.15s ease,
+    visibility 0.15s;
+}
+
+/* Hidden as well as narrow, so that Tab doesn't wander into it. */
+.sidebar.projects.closed {
+  width: 0;
+  border-right-width: 0;
+  visibility: hidden;
+}
+
+.projects-inner {
+  width: 240px;
+  padding: 10px;
+  overflow-y: auto;
+  height: 100%;
+}
+
+.projects-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.projects-header h3 {
+  margin: 0;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+}
+
+.project-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.project-list li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 4px;
+  margin-bottom: 2px;
+}
+
+.project-list li:hover {
+  background: var(--hover);
+}
+
+.project-list li.current {
+  background: #e3ebfd;
+}
+
+.project-list-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+}
+
+.project-list-main:hover:not(:disabled) {
+  background: transparent;
+}
+
+.project-list-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.project-list-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+}

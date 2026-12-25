@@ -1,0 +1,11 @@
+/* In cascade order: the general rules come first. */
+@import "./base.css";
+@import "./toolbar.css";
+@import "./project-bar.css";
+@import "./sidebars.css";
+@import "./projects-panel.css";
+@import "./canvas.css";
+@import "./property-panel.css";
+@import "./dialogs.css";
+@import "./print-dialog.css";
+@import "./help-dialog.css";

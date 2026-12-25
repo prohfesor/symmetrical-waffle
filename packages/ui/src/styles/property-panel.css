@@ -1,0 +1,91 @@
+.button-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.formula-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.formula-field span {
+  color: var(--text-secondary);
+}
+
+.formula-field input {
+  padding: 4px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+
+.resolved-hint {
+  color: var(--success);
+  font-size: 11px;
+}
+
+.point-editor {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.point-editor.anchored {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  background: var(--hover);
+  padding: 6px;
+  border-radius: 4px;
+}
+
+.point-editor.anchored code {
+  font-size: 11px;
+}
+
+.mode-select,
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.mode-select span {
+  color: var(--text-secondary);
+}
+
+.segment-editor {
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+}
+
+.segment-editor legend {
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 0 4px;
+}
+
+.issue-list.neutral {
+  color: inherit;
+}
+
+/* Let the x/y fields of a point share the row instead of overflowing the sidebar. */
+.point-editor .formula-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.point-editor .formula-field input {
+  width: 100%;
+  min-width: 0;
+}

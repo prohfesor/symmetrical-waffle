@@ -1,0 +1,52 @@
+.toolbar {
+  padding: 6px 12px;
+  background: var(--panel-bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.toolbar-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.toolbar button {
+  padding: 5px 8px;
+}
+
+.toolbar-group {
+  display: flex;
+  gap: 4px;
+}
+
+.shortcut-hint {
+  opacity: 0.6;
+  font-size: 10.5px;
+}
+
+.toolbar button.active .shortcut-hint {
+  opacity: 0.85;
+}
+
+.toolbar-footer {
+  flex-wrap: nowrap;
+  margin-top: 6px;
+}
+
+.toolbar-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.toolbar .help-btn {
+  width: 26px;
+  padding: 0;
+  border-radius: 50%;
+  font-weight: 700;
+}

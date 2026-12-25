@@ -1,5 +1,5 @@
 import { createEmptyDocument, dimensionProblem, DOCUMENT_FORMAT_VERSION, DrawingDocument, entityProblem } from "@wafflecad/core";
-import type { Project } from "../state/reducer.js";
+import type { Project } from "../project.js";
 
 export const PROJECT_FORMAT_VERSION = 1;
 

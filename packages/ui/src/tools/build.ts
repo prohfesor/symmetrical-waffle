@@ -6,6 +6,7 @@ export interface ClickPoint {
   snapRef: string | null;
 }
 
+/** How a clicked point is stored: anchored to what it snapped onto, or else free. */
 function pointDef(cp: ClickPoint): PointDef {
   return cp.snapRef ? { kind: "anchor", ref: cp.snapRef } : { kind: "free", x: roundTo(cp.world.x), y: roundTo(cp.world.y) };
 }
@@ -57,4 +58,8 @@ export function buildPolyline(points: ClickPoint[], closed: boolean): Entity {
     dy: roundTo(cur.y - rounded[i].y),
   }));
   return { id: generateId("poly"), kind: "polyline", start, segments, closed };
+}
+
+export function buildMirror(axisP1: ClickPoint, axisP2: ClickPoint, sources: string[]): Entity {
+  return { id: generateId("mirror"), kind: "mirror", axis: { p1: pointDef(axisP1), p2: pointDef(axisP2) }, sources };
 }

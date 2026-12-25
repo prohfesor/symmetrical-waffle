@@ -2,8 +2,6 @@ import { FullResolveResult, resolveFullDocument } from "@wafflecad/core";
 import React, { createContext, useContext, useMemo, useReducer } from "react";
 import { Action, AppState, createInitialState, reducer } from "./reducer.js";
 
-export type { Action, AppState, CloudBinding, Project, Selection, Viewport } from "./reducer.js";
-
 const StateContext = createContext<AppState | null>(null);
 const DispatchContext = createContext<React.Dispatch<Action> | null>(null);
 const ResolvedContext = createContext<FullResolveResult | null>(null);

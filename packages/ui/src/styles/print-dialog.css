@@ -1,0 +1,126 @@
+.print-dialog {
+  width: 1000px;
+  max-width: 96vw;
+}
+
+.print-layout {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.print-preview-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.preview-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.preview-toolbar .preview-title {
+  font-weight: 600;
+  margin-right: auto;
+}
+
+.preview-toolbar .checkbox-field {
+  margin: 0;
+}
+
+.print-preview {
+  display: block;
+  width: 100%;
+  max-height: 52vh;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+}
+
+.print-preview.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  padding: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.preview-sheet {
+  cursor: pointer;
+  outline: none;
+}
+
+.preview-sheet:hover .sheet-face,
+.preview-sheet:focus-visible .sheet-face {
+  fill-opacity: 0.18;
+}
+
+.preview-legend {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  vertical-align: -2px;
+  border: 1px solid #e08a1e;
+  background: repeating-linear-gradient(45deg, #e08a1e 0 1px, transparent 1px 4px);
+}
+
+.print-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.print-form label.checkbox-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.print-form select,
+.print-form input[type="number"],
+.print-form input[type="text"] {
+  padding: 5px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.inline-fields {
+  display: flex;
+  gap: 10px;
+}
+
+.inline-fields > label {
+  flex: 1;
+  min-width: 0;
+}
+
+.print-form input[type="number"] {
+  width: 100%;
+  min-width: 0;
+}
+
+.inline-fields label {
+  flex: 1;
+}
+
+.print-summary {
+  margin: 10px 0;
+  font-size: 12px;
+  color: #333;
+}
