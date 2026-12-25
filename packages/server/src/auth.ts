@@ -15,7 +15,7 @@ declare global {
 /** One Passport instance per app (rather than the global singleton). */
 export type PassportInstance = InstanceType<typeof passport.Passport>;
 
-export const GOOGLE_CALLBACK_PATH = "/api/auth/google/callback";
+const GOOGLE_CALLBACK_PATH = "/api/auth/google/callback";
 
 /**
  * Builds a Passport instance for this app (not the global singleton, so tests

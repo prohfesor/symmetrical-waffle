@@ -41,6 +41,6 @@ export function reflectNamedPoints(points: Named, a: Vec2, b: Vec2): Named {
 }
 
 /** Direction of a vector at `angleDeg` after reflection across an axis at `axisAngleDeg`. */
-export function reflectAngle(angleDeg: number, axisAngleDeg: number): number {
+function reflectAngle(angleDeg: number, axisAngleDeg: number): number {
   return 2 * axisAngleDeg - angleDeg;
 }

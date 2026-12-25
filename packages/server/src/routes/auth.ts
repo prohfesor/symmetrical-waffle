@@ -4,7 +4,7 @@ import type { ServerConfig } from "../config";
 import type { Database, UserRow } from "../db";
 
 /** What the client is allowed to know about a user (no internal ids/timestamps beyond what it needs). */
-export function toPublicUser(user: UserRow) {
+function toPublicUser(user: UserRow) {
   return { id: user.id, email: user.email, name: user.name, avatarUrl: user.avatar_url };
 }
 
