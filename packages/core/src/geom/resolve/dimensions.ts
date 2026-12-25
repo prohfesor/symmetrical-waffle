@@ -1,6 +1,7 @@
-import { ccwSpanDeg, distance, polar } from "../../math.js";
+import { angleOf, ccwSpanDeg, distance, polar } from "../../math.js";
+import { lineCrossing } from "../crossing.js";
 import { formatNumber } from "../format.js";
-import { ResolvedDimension, ResolvedEntity, Vec2 } from "../resolved-types.js";
+import { ResolvedDimension, ResolvedEntity, ResolvedLine, Vec2 } from "../resolved-types.js";
 import { Dimension } from "../types.js";
 import { ResolveContext } from "./entities.js";
 
@@ -43,6 +44,46 @@ function leaderDimension(
 ): ResolvedDimension {
   const leaderEnd = polar(center, radius + offset, angleDeg);
   return { id, kind, value, center, onCircle: polar(center, radius, angleDeg), leaderEnd, textPos: leaderEnd, text };
+}
+
+function angularDimension(
+  id: string,
+  center: Vec2,
+  radius: number,
+  startAngleDeg: number,
+  endAngleDeg: number,
+  extensionLines: [Vec2, Vec2][],
+  fmt: (v: number) => string,
+): ResolvedDimension {
+  const value = ccwSpanDeg(startAngleDeg, endAngleDeg);
+  return {
+    id,
+    kind: "angular",
+    value,
+    center,
+    radius,
+    arcStart: polar(center, radius, startAngleDeg),
+    arcEnd: polar(center, radius, endAngleDeg),
+    startAngleDeg,
+    endAngleDeg,
+    extensionLines,
+    textPos: polar(center, radius, startAngleDeg + value / 2),
+    text: `${fmt(value)}°`,
+  };
+}
+
+/** One side of an angle between two lines: a ray from their crossing along one of the lines. */
+function angleSide(line: ResolvedLine, vertex: Vec2, direction: Vec2, reversed: boolean, radius: number) {
+  const sign = reversed ? -1 : 1;
+  const ray: Vec2 = { x: direction.x * sign, y: direction.y * sign };
+  const pointAt = (along: number): Vec2 => ({ x: vertex.x + ray.x * along, y: vertex.y + ray.y * along });
+  const ends = [line.p1, line.p2].map((p) => (p.x - vertex.x) * ray.x + (p.y - vertex.y) * ray.y);
+  const nearest = Math.min(Math.max(radius, Math.min(...ends)), Math.max(...ends));
+  const reachesArc = Math.abs(nearest - radius) < 1e-9;
+  return {
+    angleDeg: angleOf({ x: 0, y: 0 }, ray),
+    extensionLines: reachesArc ? [] : [[pointAt(nearest), pointAt(radius)] as [Vec2, Vec2]],
+  };
 }
 
 /** Computes a dimension's display geometry from already-resolved entities; null (plus an issue) if its target is missing. */
@@ -94,21 +135,28 @@ export function resolveDimension(dim: Dimension, ctx: ResolveContext): ResolvedD
     case "arcAngle": {
       const arc = findEntity(ctx, dim, target.entityId, "arc");
       if (!arc) return null;
-      const span = ccwSpanDeg(arc.startAngleDeg, arc.endAngleDeg);
-      const radius = arc.radius + offset;
-      return {
-        id: dim.id,
-        kind: "angular",
-        value: span,
-        center: arc.center,
-        radius,
-        arcStart: polar(arc.center, radius, arc.startAngleDeg),
-        arcEnd: polar(arc.center, radius, arc.endAngleDeg),
-        startAngleDeg: arc.startAngleDeg,
-        endAngleDeg: arc.endAngleDeg,
-        textPos: polar(arc.center, radius, arc.startAngleDeg + span / 2),
-        text: `${fmt(span)}°`,
-      };
+      return angularDimension(dim.id, arc.center, arc.radius + offset, arc.startAngleDeg, arc.endAngleDeg, [], fmt);
+    }
+    case "lineAngle": {
+      const line1 = findEntity(ctx, dim, target.line1, "line");
+      const line2 = findEntity(ctx, dim, target.line2, "line");
+      if (!line1 || !line2) return null;
+      const crossing = lineCrossing(line1, line2);
+      if (!crossing) {
+        ctx.report({
+          dimensionId: dim.id,
+          message: `Dimension '${dim.id}': '${line1.id}' and '${line2.id}' form no angle (parallel, or without a length)`,
+        });
+        return null;
+      }
+      const { vertex, directions } = crossing;
+      const radius = Math.abs(offset);
+      const side1 = angleSide(line1, vertex, directions[0], target.reversed1 ?? false, radius);
+      const side2 = angleSide(line2, vertex, directions[1], target.reversed2 ?? false, radius);
+      // Two rays make an angle and its reflex; the dimension is always the one below 180 degrees.
+      const [from, to] = ccwSpanDeg(side1.angleDeg, side2.angleDeg) < 180 ? [side1, side2] : [side2, side1];
+      const extensionLines = [...from.extensionLines, ...to.extensionLines];
+      return angularDimension(dim.id, vertex, radius, from.angleDeg, to.angleDeg, extensionLines, fmt);
     }
   }
 }

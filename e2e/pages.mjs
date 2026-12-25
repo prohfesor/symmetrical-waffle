@@ -203,6 +203,21 @@ try {
   await check("an angle dimension measures an arc", async () =>
     /value = 90° Target: included angle of arc/.test(await dimensionAt(40.6, 60.6)),
   );
+  await dims.keyboard.press("l");
+  for (const p of [
+    [70, 50],
+    [90, 50],
+    [70, 50],
+    [90, 70],
+  ])
+    await clickAt(dims, ...p);
+  await dims.keyboard.press("g");
+  await clickAt(dims, 85, 50);
+  await clickAt(dims, 85, 65);
+  await clickAt(dims, 79.24, 53.83); // 10 mm from the corner, at 22.5 degrees
+  await check("the same tool measures the angle between two lines", async () =>
+    /value = 45° Target: angle between line\S* and line/.test(await dimensionAt(79.24, 53.83)),
+  );
   await dims.locator(".params-panel textarea").fill("width = 100\nheight = 80\nhole_d = 8\nhole_margin = 15");
   await clickAt(dims, 60, 70); // empty space: leaves the field
   await check("dimensions follow the parameters", async () => /value = 70/.test(await dimensionAt(50, 30)));

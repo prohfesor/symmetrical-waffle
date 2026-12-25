@@ -45,6 +45,8 @@ function describeTarget(d: Dimension): string {
       return `radius of ${t.entityId}`;
     case "arcAngle":
       return `included angle of ${t.entityId}`;
+    case "lineAngle":
+      return `angle between ${t.line1} and ${t.line2}`;
     case "pointDistance":
       return `distance ${t.from} to ${t.to}`;
   }

@@ -106,13 +106,13 @@ describe("polyline", () => {
   it("REGRESSION: a double-click (two pointer-downs at one spot) doesn't add a zero-length segment", () => {
     const { session } = play("polyline", [at(0, 0), at(10, 0), at(10, 10), at(10, 10)]);
     expect(session.clicks).toHaveLength(3);
-    const { commit } = finishPolyline({ clicks: [...session.clicks, at(10, 10)], dimTarget: null, picked: [], axisStage: false });
+    const { commit } = finishPolyline({ clicks: [...session.clicks, at(10, 10)], dimTargets: [], picked: [], axisStage: false });
     expect(commit).toMatchObject({ entity: { segments: [{}, {}] } });
   });
 
   it("doesn't finish with fewer than two distinct points", () => {
     expect(finishPolyline(play("polyline", [at(1, 1)]).session).commit).toBeUndefined();
-    expect(finishPolyline({ clicks: [at(1, 1), at(1, 1)], dimTarget: null, picked: [], axisStage: false }).commit).toBeUndefined();
+    expect(finishPolyline({ clicks: [at(1, 1), at(1, 1)], dimTargets: [], picked: [], axisStage: false }).commit).toBeUndefined();
   });
 
   it("accumulates no rounding drift in the segments", () => {
@@ -130,7 +130,7 @@ describe("dimension tools", () => {
 
   it("a linear dimension: pick a line, then place it (signed offset)", () => {
     const picked = advanceTool("dim-linear", EMPTY_SESSION, at(5, 0), { x: 5, y: 0.2 }, drawingOf(line), 1);
-    expect(picked.session.dimTarget).toBe("l1");
+    expect(picked.session.dimTargets).toEqual(["l1"]);
     expect(picked.commit).toBeUndefined();
 
     const placed = advanceTool("dim-linear", picked.session, at(5, -9), { x: 5, y: -8 }, drawingOf(line), 1);
@@ -143,12 +143,12 @@ describe("dimension tools", () => {
 
   it("uses the unsnapped cursor to pick, so grid snapping can't make you miss", () => {
     const step = advanceTool("dim-linear", EMPTY_SESSION, at(5, 3) /* snapped far away */, { x: 5, y: 0.1 }, drawingOf(line), 1);
-    expect(step.session.dimTarget).toBe("l1");
+    expect(step.session.dimTargets).toEqual(["l1"]);
   });
 
   it("ignores clicks on empty space and on the wrong kind of entity", () => {
     expect(advanceTool("dim-linear", EMPTY_SESSION, at(50, 50), { x: 50, y: 50 }, drawingOf(line), 1).session).toEqual(EMPTY_SESSION);
-    expect(advanceTool("dim-linear", EMPTY_SESSION, at(5, 0), { x: 5, y: 0 }, drawingOf(circle), 1).session.dimTarget).toBeNull();
+    expect(advanceTool("dim-linear", EMPTY_SESSION, at(5, 0), { x: 5, y: 0 }, drawingOf(circle), 1).session.dimTargets).toEqual([]);
   });
 
   it("a radius dimension targets circles and arcs", () => {
@@ -169,15 +169,60 @@ describe("dimension tools", () => {
   } as ResolvedEntity;
 
   it("a diameter dimension targets circles only", () => {
-    expect(play("dim-diameter", [at(5, 0)], drawingOf(arc)).session.dimTarget).toBeNull();
+    expect(play("dim-diameter", [at(5, 0)], drawingOf(arc)).session.dimTargets).toEqual([]);
     const { commit } = play("dim-diameter", [at(5, 0), at(0, 8)], drawingOf(circle));
     expect(commit).toMatchObject({ dimension: { target: { kind: "circleDiameter", entityId: "c1" }, displayOffset: 3 } });
   });
 
-  it("an angle dimension targets arcs only, inside or outside them", () => {
-    expect(play("dim-angle", [at(5, 0)], drawingOf(circle)).session.dimTarget).toBeNull();
+  it("an angle dimension of an arc goes inside or outside it, and circles have none", () => {
+    expect(play("dim-angle", [at(5, 0)], drawingOf(circle)).session.dimTargets).toEqual([]);
     const { commit } = play("dim-angle", [at(5, 0), at(3, 0)], drawingOf(arc));
     expect(commit).toMatchObject({ dimension: { target: { kind: "arcAngle", entityId: "a1" }, displayOffset: -2 } });
+  });
+
+  describe("angle between two lines", () => {
+    const lineOf = (id: string, x1: number, y1: number, x2: number, y2: number) =>
+      ({ id, kind: "line", p1: { x: x1, y: y1 }, p2: { x: x2, y: y2 } }) as ResolvedEntity;
+    // They would cross at the origin; neither reaches it.
+    const flat = lineOf("flat", 2, 0, 10, 0);
+    const upright = lineOf("upright", 0, 10, 0, 2);
+    const parallel = lineOf("parallel", 2, 5, 10, 5);
+    const lines = drawingOf(flat, upright, parallel);
+
+    it.each([
+      ["between the lines", at(3, 4), { reversed1: false, reversed2: true }],
+      ["in the angle next to it", at(-3, 4), { reversed1: true, reversed2: true }],
+      ["in the opposite angle", at(-3, -4), { reversed1: true, reversed2: false }],
+      ["in the fourth angle", at(3, -4), { reversed1: false, reversed2: false }],
+    ])("measures the angle the last click is in: %s", (_name, place, reversed) => {
+      const { commit, session } = play("dim-angle", [at(5, 0), at(0, 5), place], lines);
+      expect(session).toEqual(EMPTY_SESSION);
+      expect(commit).toMatchObject({
+        dimension: { target: { kind: "lineAngle", line1: "flat", line2: "upright", ...reversed }, displayOffset: 5 },
+      });
+    });
+
+    it("waits for a second line that makes an angle with the first", () => {
+      const clicks = [at(5, 0), at(5, 0), at(5, 5) /* parallel */, at(50, 50)];
+      expect(play("dim-angle", clicks, lines).session.dimTargets).toEqual(["flat"]);
+    });
+
+    it("picks the other line where the two meet", () => {
+      const corner = drawingOf(lineOf("a", 0, 0, 0, 10), lineOf("b", 0, 0, 10, 0));
+      expect(play("dim-angle", [at(5, 0), at(0, 0)], corner).session.dimTargets).toEqual(["b", "a"]);
+    });
+
+    it("needs a place off the crossing, and undo takes back one line at a time", () => {
+      const { session, commit } = play("dim-angle", [at(5, 0), at(0, 5), at(0, 0)], lines);
+      expect(commit).toBeUndefined();
+      expect(undoToolClick(session)!.dimTargets).toEqual(["flat"]);
+      expect(undoToolClick(undoToolClick(session)!)!.dimTargets).toEqual([]);
+    });
+
+    it("gives up cleanly if a picked line vanished", () => {
+      for (const dimTargets of [["gone"], ["gone", "flat"], ["flat", "gone"]])
+        expect(play("dim-angle", [at(3, 4)], lines, { ...EMPTY_SESSION, dimTargets })).toEqual({ session: EMPTY_SESSION });
+    });
   });
 
   describe("distance", () => {
@@ -207,14 +252,14 @@ describe("dimension tools", () => {
   });
 
   it("gives up cleanly if the picked entity vanished", () => {
-    const step = advanceTool("dim-linear", { ...EMPTY_SESSION, dimTarget: "gone" }, at(0, 0), { x: 0, y: 0 }, drawingOf(line), 1);
+    const step = advanceTool("dim-linear", { ...EMPTY_SESSION, dimTargets: ["gone"] }, at(0, 0), { x: 0, y: 0 }, drawingOf(line), 1);
     expect(step.session).toEqual(EMPTY_SESSION);
     expect(step.commit).toBeUndefined();
   });
 });
 
 describe("angleSnapReference", () => {
-  const session = (...clicks: ClickPoint[]): ToolSession => ({ clicks, dimTarget: null, picked: [], axisStage: false });
+  const session = (...clicks: ClickPoint[]): ToolSession => ({ clicks, dimTargets: [], picked: [], axisStage: false });
   it("is null before the first click, and for tools without a direction", () => {
     expect(angleSnapReference("line", EMPTY_SESSION)).toBeNull();
     expect(angleSnapReference("circle", session(at(1, 1)))).toBeNull();

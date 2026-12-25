@@ -97,12 +97,24 @@ export type DimensionTarget =
   | { kind: "circleDiameter"; entityId: string }
   | { kind: "arcRadius"; entityId: string }
   | { kind: "arcAngle"; entityId: string }
-  | { kind: "pointDistance"; from: PointRef; to: PointRef };
+  | { kind: "pointDistance"; from: PointRef; to: PointRef }
+  | {
+      /** One of the four angles where two lines (extended if need be) cross. */
+      kind: "lineAngle";
+      line1: string;
+      line2: string;
+      /** The angle opens towards each line's p2, or towards its p1 if reversed. */
+      reversed1?: boolean;
+      reversed2?: boolean;
+    };
 
 export interface Dimension {
   id: string;
   target: DimensionTarget;
-  /** Perpendicular distance from the measured geometry to the dimension line, in drawing units. */
+  /**
+   * Distance from the measured geometry to the dimension line, in drawing units.
+   * For "lineAngle" it is the radius of the dimension arc around the crossing.
+   */
   displayOffset: number;
   precision?: number;
   label?: string;

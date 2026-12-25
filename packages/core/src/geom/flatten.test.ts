@@ -83,6 +83,7 @@ describe("entity and dimension primitives", () => {
       arcEnd: { x: 0, y: 10 },
       startAngleDeg: 0,
       endAngleDeg: 90,
+      extensionLines: [],
       textPos: { x: 7, y: 7 },
       text: "90°",
     };

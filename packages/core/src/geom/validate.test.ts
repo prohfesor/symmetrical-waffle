@@ -24,6 +24,7 @@ const BAD_DIMENSIONS: [string, unknown][] = [
   ["null", null],
   ["no target", { id: "d", displayOffset: 1 }],
   ["an unknown target", { id: "d", target: { kind: "area", entityId: "ok" }, displayOffset: 1 }],
+  ["an angle with one line", { id: "d", target: { kind: "lineAngle", line1: "ok" }, displayOffset: 1 }],
   ["no offset", { id: "d", target: { kind: "circleRadius", entityId: "ok" } }],
 ];
 

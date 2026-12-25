@@ -105,7 +105,7 @@ export function Canvas() {
     renderScene(ctx, size, state.viewport, {
       drawing,
       selection: state.selection,
-      pickedIds: session.dimTarget === null ? session.picked : [session.dimTarget],
+      pickedIds: [...session.picked, ...session.dimTargets],
       pendingPoints: session.clicks.map((c) => c.world),
       hoverWorld: hover,
       snapWorld: snap?.point ?? null,

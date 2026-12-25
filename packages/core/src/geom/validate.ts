@@ -17,6 +17,7 @@ const isAxis = (v: unknown): boolean => isRecord(v) && isPointDef(v.p1) && isPoi
 const isArrayOf = (v: unknown, check: (item: unknown) => boolean): boolean => Array.isArray(v) && v.every(check);
 const isOptional = (check: (v: unknown) => boolean) => (v: unknown) => v === undefined || check(v);
 const isString = (v: unknown): boolean => typeof v === "string";
+const isBoolean = (v: unknown): boolean => typeof v === "boolean";
 
 /** The fields each kind of entity can't do without. Whether formulas and references make sense is the resolver's business. */
 const ENTITY_FIELDS: Record<Entity["kind"], Record<string, (v: unknown) => boolean>> = {
@@ -43,17 +44,23 @@ export function entityProblem(raw: unknown): string | null {
 
 const ENTITY_TARGETS = ["lineLength", "circleRadius", "circleDiameter", "arcRadius", "arcAngle"];
 
+function isDimensionTarget(v: unknown): boolean {
+  if (!isRecord(v)) return false;
+  switch (v.kind) {
+    case "pointDistance":
+      return isString(v.from) && isString(v.to);
+    case "lineAngle":
+      return isString(v.line1) && isString(v.line2) && isOptional(isBoolean)(v.reversed1) && isOptional(isBoolean)(v.reversed2);
+    default:
+      return ENTITY_TARGETS.includes(String(v.kind)) && isString(v.entityId);
+  }
+}
+
 /** Like {@link entityProblem}, for dimensions. */
 export function dimensionProblem(raw: unknown): string | null {
   if (!isRecord(raw)) return "Dimension is not an object";
   if (typeof raw.id !== "string" || raw.id === "") return "Dimension has no id";
-  const target = raw.target;
-  const targetOk =
-    isRecord(target) &&
-    (target.kind === "pointDistance"
-      ? typeof target.from === "string" && typeof target.to === "string"
-      : ENTITY_TARGETS.includes(String(target.kind)) && typeof target.entityId === "string");
-  if (!targetOk) return `Dimension '${raw.id}' has a missing or invalid target`;
+  if (!isDimensionTarget(raw.target)) return `Dimension '${raw.id}' has a missing or invalid target`;
   if (!Number.isFinite(raw.displayOffset)) return `Dimension '${raw.id}' has a missing or invalid 'displayOffset'`;
   return null;
 }
