@@ -1,11 +1,11 @@
-import { Dimension, Entity, generateId, ResolvedDrawing, roundTo, Vec2, distance } from "@wafflecad/core";
+import { Dimension, DimensionTarget, Entity, generateId, ResolvedDrawing, ResolvedEntity, roundTo, Vec2, distance } from "@wafflecad/core";
 import { buildArc, buildCircle, buildLine, buildMirror, buildPolyline, buildRectangle, ClickPoint } from "../tools/build.js";
 import type { ToolId } from "../tools/types.js";
 import { hitTestEntities } from "./hitTest.js";
 
 /**
  * The in-progress state of the active drawing tool: the points clicked so far,
- * and (for the dimension tools) the entity chosen to dimension. Kept free of
+ * and (for most dimension tools) the entity chosen to dimension. Kept free of
  * React and the DOM so the click-by-click behaviour of every tool is testable.
  */
 export interface ToolSession {
@@ -83,37 +83,21 @@ export function advanceTool(
       if (clicks.length > 0 && sameSpot(clicks[clicks.length - 1].world, click.world)) return keep(session);
       return pending([...clicks, click]);
     case "dim-linear":
-      return advanceDimension(
-        session,
-        raw,
-        drawing,
-        hitRadius,
-        (hit) => hit.kind === "line",
-        (line, at) => {
-          if (line.kind !== "line") return null;
-          return {
-            id: generateId("dim"),
-            target: { kind: "lineLength", entityId: line.id },
-            displayOffset: roundTo(signedOffset(line.p1, line.p2, at)),
-          };
-        },
+      return advanceDimension(session, raw, drawing, hitRadius, (hit) =>
+        hit.kind === "line"
+          ? { target: { kind: "lineLength", entityId: hit.id }, offsetAt: (at) => signedOffset(hit.p1, hit.p2, at) }
+          : null,
       );
     case "dim-radius":
-      return advanceDimension(
-        session,
-        raw,
-        drawing,
-        hitRadius,
-        (hit) => hit.kind === "circle" || hit.kind === "arc",
-        (shape, at) => {
-          if (shape.kind !== "circle" && shape.kind !== "arc") return null;
-          return {
-            id: generateId("dim"),
-            target: { kind: shape.kind === "circle" ? "circleRadius" : "arcRadius", entityId: shape.id },
-            displayOffset: roundTo(distance(shape.center, at) - shape.radius),
-          };
-        },
+      return advanceDimension(session, raw, drawing, hitRadius, (hit) =>
+        hit.kind === "circle" || hit.kind === "arc" ? round(hit, hit.kind === "circle" ? "circleRadius" : "arcRadius") : null,
       );
+    case "dim-diameter":
+      return advanceDimension(session, raw, drawing, hitRadius, (hit) => (hit.kind === "circle" ? round(hit, "circleDiameter") : null));
+    case "dim-angle":
+      return advanceDimension(session, raw, drawing, hitRadius, (hit) => (hit.kind === "arc" ? round(hit, "arcAngle") : null));
+    case "dim-distance":
+      return advanceDistance(session, click, raw);
     case "mirror":
       return advanceMirror(session, click, raw, drawing, hitRadius);
     case "select":
@@ -157,22 +141,55 @@ export function undoToolClick(session: ToolSession): ToolSession | null {
   return null;
 }
 
-/** Two-click dimension flow: first click picks the entity, second places the dimension. */
+/** What a dimension of some entity measures, and how far from it a dimension placed at a point is. */
+interface Measurable {
+  target: DimensionTarget;
+  offsetAt: (at: Vec2) => number;
+}
+
+/** A dimension of a circle or an arc, placed by its distance from the curve. */
+function round(
+  { id, center, radius }: { id: string; center: Vec2; radius: number },
+  kind: "circleRadius" | "circleDiameter" | "arcRadius" | "arcAngle",
+): Measurable {
+  return { target: { kind, entityId: id }, offsetAt: (at) => distance(center, at) - radius };
+}
+
+function doneDimension({ target, offsetAt }: Measurable, at: Vec2): Step {
+  return done({ kind: "dimension", dimension: { id: generateId("dim"), target, displayOffset: roundTo(offsetAt(at)) } });
+}
+
+/** Two-click dimension flow: the first click picks an entity that `measure` accepts, the second places the dimension. */
 function advanceDimension(
   session: ToolSession,
   raw: Vec2,
   drawing: ResolvedDrawing,
   hitRadius: number,
-  accepts: (hit: ResolvedDrawing["entities"][number]) => boolean,
-  build: (target: ResolvedDrawing["entities"][number], at: Vec2) => Dimension | null,
+  measure: (entity: ResolvedEntity) => Measurable | null,
 ): Step {
   if (session.dimTarget === null) {
     const hit = hitTestEntities(drawing, raw, hitRadius);
-    return hit && accepts(hit) ? { session: { ...EMPTY_SESSION, dimTarget: hit.id } } : keep(session);
+    return hit && measure(hit) ? { session: { ...EMPTY_SESSION, dimTarget: hit.id } } : keep(session);
   }
   const target = drawing.entities.find((e) => e.id === session.dimTarget);
-  const dimension = target ? build(target, raw) : null;
-  return dimension ? done({ kind: "dimension", dimension }) : { session: EMPTY_SESSION };
+  const measurable = target ? measure(target) : null;
+  return measurable ? doneDimension(measurable, raw) : { session: EMPTY_SESSION };
+}
+
+/** Is the next click only good for picking an existing point of the drawing? */
+export function picksExistingPoint(tool: ToolId, session: ToolSession): boolean {
+  return tool === "dim-distance" && session.clicks.length < 2;
+}
+
+/** Distance dimension: two clicks on existing points, the third places the dimension. */
+function advanceDistance(session: ToolSession, click: ClickPoint, raw: Vec2): Step {
+  const [from, to] = session.clicks;
+  if (to) {
+    const target: DimensionTarget = { kind: "pointDistance", from: from.snapRef!, to: to.snapRef! };
+    return doneDimension({ target, offsetAt: (at) => signedOffset(from.world, to.world, at) }, raw);
+  }
+  if (click.snapRef === null || (from && sameSpot(from.world, click.world))) return keep(session);
+  return pending([...session.clicks, click]);
 }
 
 /** Signed perpendicular distance from the line a->b to p (positive on the left of a->b). */

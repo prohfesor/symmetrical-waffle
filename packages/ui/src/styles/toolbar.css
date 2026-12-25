@@ -30,12 +30,12 @@
 }
 
 .toolbar-footer {
-  flex-wrap: nowrap;
   margin-top: 6px;
 }
 
+/* In a narrow window the hint gets a row of its own; the fixed width makes that independent of its text. */
 .toolbar-hint {
-  flex: 1;
+  flex: 1 1 420px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -49,4 +49,15 @@
   padding: 0;
   border-radius: 50%;
   font-weight: 700;
+}
+
+.toolbar-label {
+  align-self: center;
+  margin-right: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.toolbar-end {
+  margin-left: auto;
 }

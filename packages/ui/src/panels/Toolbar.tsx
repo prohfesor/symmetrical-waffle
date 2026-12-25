@@ -1,7 +1,7 @@
 import React from "react";
 import { useAppState, useDispatch } from "../state/store.js";
 import { useUndo } from "../state/useUndo.js";
-import { TOOLS } from "../tools/types.js";
+import { ALL_TOOLS, DIMENSION_TOOLS, ToolInfo, TOOLS } from "../tools/types.js";
 
 export interface ToolbarProps {
   onNew: () => void;
@@ -11,12 +11,27 @@ export interface ToolbarProps {
   onOpenPrint: () => void;
 }
 
+function ToolButtons({ tools }: { tools: ToolInfo[] }) {
+  const { tool } = useAppState();
+  const dispatch = useDispatch();
+  return tools.map((t) => (
+    <button
+      key={t.id}
+      className={t.id === tool ? "active" : ""}
+      aria-pressed={t.id === tool}
+      title={`${t.hint} (shortcut: ${t.shortcut})`}
+      onClick={() => dispatch({ type: "SET_TOOL", tool: t.id })}
+    >
+      {t.label} <span className="shortcut-hint">{t.shortcut}</span>
+    </button>
+  ));
+}
+
 export function Toolbar({ onNew, onSave, onOpen, onExportDxf, onOpenPrint }: ToolbarProps) {
   const state = useAppState();
   const dispatch = useDispatch();
   const history = useUndo();
-  const activeTool = TOOLS.find((t) => t.id === state.tool)!;
-  const hint = `${activeTool.hint} Space+drag pans, scrolling zooms, Shift keeps angles to 15\u00b0 steps.`;
+  const { hint } = ALL_TOOLS.find((t) => t.id === state.tool)!;
 
   return (
     <div className="toolbar">
@@ -41,25 +56,19 @@ export function Toolbar({ onNew, onSave, onOpen, onExportDxf, onOpenPrint }: Too
           </button>
         </div>
         <div className="toolbar-group">
-          {TOOLS.map((t) => (
-            <button
-              key={t.id}
-              className={t.id === state.tool ? "active" : ""}
-              aria-pressed={t.id === state.tool}
-              title={`${t.hint} (shortcut: ${t.shortcut})`}
-              onClick={() => dispatch({ type: "SET_TOOL", tool: t.id })}
-            >
-              {t.label} <span className="shortcut-hint">{t.shortcut}</span>
-            </button>
-          ))}
+          <ToolButtons tools={TOOLS} />
         </div>
       </div>
       {/* The hint stays on one line, so switching tools never changes the toolbar's height (which would shift the canvas). */}
       <div className="toolbar-row toolbar-footer">
+        <div className="toolbar-group" role="group" aria-label="Dimensions">
+          <span className="toolbar-label">Dimension:</span>
+          <ToolButtons tools={DIMENSION_TOOLS} />
+        </div>
         <div className="toolbar-hint" title={hint}>
           {hint}
         </div>
-        <div className="toolbar-group">
+        <div className="toolbar-group toolbar-end">
           <button
             className={state.objectSnap ? "active" : ""}
             aria-pressed={state.objectSnap}

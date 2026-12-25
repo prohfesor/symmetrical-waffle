@@ -2,11 +2,11 @@ import { Entity } from "@wafflecad/core";
 import { describe, expect, it } from "vitest";
 import { shortcutLetter } from "../state/useShortcuts.js";
 import { isDraggableFreePoint, withMovedPoint } from "./pointAccess.js";
-import { TOOL_SHORTCUTS, TOOLS } from "./types.js";
+import { ALL_TOOLS, TOOL_SHORTCUTS } from "./types.js";
 
 describe("tool shortcuts", () => {
   it("gives every tool a distinct single-letter shortcut", () => {
-    const letters = TOOLS.map((t) => t.shortcut);
+    const letters = ALL_TOOLS.map((t) => t.shortcut);
     expect(new Set(letters).size).toBe(letters.length);
     letters.forEach((l) => expect(l).toMatch(/^[A-Z]$/));
     expect(TOOL_SHORTCUTS.S).toBe("select");

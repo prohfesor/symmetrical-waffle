@@ -168,6 +168,45 @@ try {
   await clickAt(keys, 35, 60);
   await check("switching tools finishes a polyline", async () => /polyline/i.test(await keys.locator(".property-panel h3").innerText()));
 
+  // Dimension tools, on the sample plate: 120 x 80 with holes of 8 mm.
+  const dims = await openFresh();
+  const dimensionAt = async (x, y) => {
+    await dims.keyboard.press("s");
+    await clickAt(dims, x, y);
+    return (await dims.locator(".property-panel").innerText()).replace(/\s+/g, " ");
+  };
+  await dims.keyboard.press("F3"); // picking points works with object snap off
+  await dims.keyboard.press("t");
+  await clickAt(dims, 15, 15);
+  await clickAt(dims, 60, 60); // no point here: ignored
+  await clickAt(dims, 105, 15);
+  await clickAt(dims, 60, 30);
+  await check("a distance dimension measures between two points", async () =>
+    /value = 90 Target: distance hole1.center to hole2.center/.test(await dimensionAt(50, 30)),
+  );
+  await dims.keyboard.press("o");
+  await clickAt(dims, ...HOLE2);
+  await clickAt(dims, 105, 25); // 6 mm outside the hole; the leader runs at 45 degrees
+  await check("a diameter dimension measures a circle", async () =>
+    /value = \u23008 Target: diameter of hole2/.test(await dimensionAt(109.9, 19.9)),
+  );
+  await dims.keyboard.press("a");
+  for (const p of [
+    [30, 50],
+    [40, 50],
+    [30, 60],
+  ])
+    await clickAt(dims, ...p);
+  await dims.keyboard.press("g");
+  await clickAt(dims, 37.07, 57.07);
+  await clickAt(dims, 45, 50);
+  await check("an angle dimension measures an arc", async () =>
+    /value = 90° Target: included angle of arc/.test(await dimensionAt(40.6, 60.6)),
+  );
+  await dims.locator(".params-panel textarea").fill("width = 100\nheight = 80\nhole_d = 8\nhole_margin = 15");
+  await clickAt(dims, 60, 70); // empty space: leaves the field
+  await check("dimensions follow the parameters", async () => /value = 70/.test(await dimensionAt(50, 30)));
+
   // Undo and redo.
   const undoing = await openFresh();
   const button = (name) => undoing.getByRole("button", { name, exact: true });
