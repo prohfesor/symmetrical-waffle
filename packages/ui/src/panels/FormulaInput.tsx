@@ -1,5 +1,6 @@
 import { Formula } from "@wafflecad/core";
 import React, { useState } from "react";
+import { editedValue, toEditText } from "./formulaText.js";
 
 export interface FormulaInputProps {
   label: string;
@@ -8,27 +9,17 @@ export interface FormulaInputProps {
   onChange: (value: Formula) => void;
 }
 
-function toEditString(v: Formula): string {
-  return typeof v === "number" ? String(v) : v.startsWith("=") ? v : `=${v}`;
-}
-
-function parseInput(raw: string): Formula {
-  const trimmed = raw.trim();
-  if (trimmed.startsWith("=")) return trimmed;
-  const n = Number(trimmed);
-  if (trimmed.length > 0 && Number.isFinite(n)) return n;
-  return trimmed.length === 0 ? 0 : `=${trimmed}`;
-}
-
 export function FormulaInput({ label, value, resolvedValue, onChange }: FormulaInputProps) {
-  const [text, setText] = useState(toEditString(value));
+  const [text, setText] = useState(toEditText(value));
 
   React.useEffect(() => {
-    setText(toEditString(value));
+    setText(toEditText(value));
   }, [value]);
 
   function commit() {
-    onChange(parseInput(text));
+    const next = editedValue(text, value);
+    if (next === null) setText(toEditText(value));
+    else onChange(next);
   }
 
   return (

@@ -9,6 +9,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PDFDocument } from "pdf-lib";
 import { chromium } from "playwright";
+import { check, crashed, exitCode } from "./check.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -31,8 +32,6 @@ const server = spawn(process.execPath, [path.join(root, "packages/server/dist/in
   env: { ...process.env, NODE_ENV: "production", PORT: String(port), PUBLIC_SERVER_URL: base, DB_PATH: path.join(tmp, "e2e.sqlite") },
   stdio: ["ignore", "pipe", "inherit"],
 });
-let failed = false;
-
 async function waitForServer() {
   for (let i = 0; i < 50; i++) {
     try {
@@ -44,11 +43,6 @@ async function waitForServer() {
   }
   throw new Error("server did not start");
 }
-
-const check = (name, ok) => {
-  console.log(`${ok ? "PASS" : "FAIL"} ${name}`);
-  if (!ok) failed = true;
-};
 
 let browser;
 try {
@@ -78,32 +72,34 @@ try {
   await page.locator(".print-dialog select").nth(2).selectOption("5:1");
   await page.waitForSelector("[data-sheet]");
   const sheets = await page.locator("[data-sheet]").count();
-  check("print preview shows the sheets", sheets > 1);
+  await check("print preview shows the sheets", sheets > 1);
   await page.getByRole("button", { name: "All on" }).click();
-  check("All on switches every sheet on", (await page.locator('[data-sheet][data-enabled="true"]').count()) === sheets);
+  await check("All on switches every sheet on", async () => (await page.locator('[data-sheet][data-enabled="true"]').count()) === sheets);
   await page.locator('[data-sheet="A1"]').click();
-  check("clicking a sheet switches it off", (await page.locator('[data-sheet="A1"]').getAttribute("data-enabled")) === "false");
-  check(
-    "the summary counts the selected sheets",
+  await check(
+    "clicking a sheet switches it off",
+    async () => (await page.locator('[data-sheet="A1"]').getAttribute("data-enabled")) === "false",
+  );
+  await check("the summary counts the selected sheets", async () =>
     new RegExp(`${sheets - 1} of ${sheets} sheet`).test(await page.locator(".print-summary").innerText()),
   );
   const [download] = await Promise.all([page.waitForEvent("download"), page.locator(".print-dialog .primary").click()]);
   const pdfPath = path.join(tmp, "out.pdf");
   await download.saveAs(pdfPath);
   const pdf = fs.readFileSync(pdfPath);
-  check("exported file is a PDF", pdf.subarray(0, 5).toString() === "%PDF-");
-  check("PDF has the selected sheets plus an index", (await PDFDocument.load(pdf)).getPageCount() === sheets - 1 + 1);
+  await check("exported file is a PDF", pdf.subarray(0, 5).toString() === "%PDF-");
+  await check("PDF has the selected sheets plus an index", async () => (await PDFDocument.load(pdf)).getPageCount() === sheets - 1 + 1);
   await page.locator(".print-dialog").waitFor({ state: "detached" });
 
   // Tool shortcut by physical key, draw a line with two clicks.
-  check("starts clean (no unsaved dot)", (await page.locator(".unsaved-dot").count()) === 0);
+  await check("starts clean (no unsaved dot)", async () => (await page.locator(".unsaved-dot").count()) === 0);
   await page.keyboard.press("l");
   await page.mouse.click(...at(0.2, 0.7));
   await page.mouse.click(...at(0.5, 0.75));
   await page.keyboard.press("s");
   await page.mouse.click(...at(0.35, 0.725));
-  check("drew a line and selected it", /line/i.test(await page.locator(".property-panel h3").innerText()));
-  check("edit marks project unsaved", (await page.locator(".unsaved-dot").count()) === 1);
+  await check("drew a line and selected it", async () => /line/i.test(await page.locator(".property-panel h3").innerText()));
+  await check("edit marks project unsaved", async () => (await page.locator(".unsaved-dot").count()) === 1);
 
   // Wheel zoom must not log passive-listener errors, and must change nothing on the page scroll.
   await page.mouse.move(...at(0.5, 0.5));
@@ -112,7 +108,7 @@ try {
 
   // Delete key removes the selection.
   await page.keyboard.press("Delete");
-  check("Delete removes selected entity", /Select an entity/.test(await page.locator(".property-panel").innerText()));
+  await check("Delete removes selected entity", async () => /Select an entity/.test(await page.locator(".property-panel").innerText()));
 
   // Mirror: pick the plate, confirm with Enter, drag out a vertical axis to its right; copies are computed.
   const cx = box.x + box.width / 2;
@@ -128,8 +124,10 @@ try {
   await page.keyboard.press("s");
   await page.mouse.move(cx + 280, cy + 50);
   await page.mouse.click(cx + 280, cy + 50); // on the (infinite) dash-dot axis
-  check("mirror axis is selectable and shows mirror properties", /mirror/i.test(await page.locator(".property-panel h3").innerText()));
-  check("mirror lists its source", /rect/.test(await page.locator(".property-panel").innerText()));
+  await check("mirror axis is selectable and shows mirror properties", async () =>
+    /mirror/i.test(await page.locator(".property-panel h3").innerText()),
+  );
+  await check("mirror lists its source", async () => /rect/.test(await page.locator(".property-panel").innerText()));
   await page.screenshot({ path: path.join(tmp, "mirror.png") });
   if (process.env.E2E_SCREENSHOT_DIR)
     fs.copyFileSync(path.join(tmp, "mirror.png"), path.join(process.env.E2E_SCREENSHOT_DIR, "mirror.png"));
@@ -137,37 +135,37 @@ try {
   // New with unsaved changes asks first.
   dialogs.length = 0;
   await page.getByRole("button", { name: "New" }).click();
-  check(
+  await check(
     "New asks to confirm discarding",
     dialogs.some((d) => /unsaved changes/.test(d)),
   );
-  check("New cleared the unsaved flag", (await page.locator(".unsaved-dot").count()) === 0);
-  check("New reset params", /params\.txt/.test(await page.locator(".params-panel textarea").inputValue()));
+  await check("New cleared the unsaved flag", async () => (await page.locator(".unsaved-dot").count()) === 0);
+  await check("New reset params", async () => /params\.txt/.test(await page.locator(".params-panel textarea").inputValue()));
   dialogs.length = 0;
   await page.getByRole("button", { name: "New" }).click();
-  check("New on a clean project doesn't nag", dialogs.length === 0);
+  await check("New on a clean project doesn't nag", dialogs.length === 0);
 
   // Sign in (dev stub), save to cloud, list, reopen.
   await page.getByRole("button", { name: "Sign in" }).first().click();
   await page.getByRole("button", { name: "Dev Sign In" }).click();
   await page.waitForSelector(".cloud-user");
-  check("signed in, redirected to same origin", page.url().startsWith(base));
+  await check("signed in, redirected to same origin", page.url().startsWith(base));
   await page.locator(".project-title-input").fill("E2E Plate");
   await page.getByRole("button", { name: /Save to Cloud/ }).click();
   await page.getByRole("button", { name: /Update Cloud Copy/ }).waitFor();
-  check("cloud save clears unsaved dot", (await page.locator(".unsaved-dot").count()) === 0);
+  await check("cloud save clears unsaved dot", async () => (await page.locator(".unsaved-dot").count()) === 0);
   await page
     .getByRole("button", { name: /Projects/ })
     .first()
     .click();
   await page.waitForSelector(".project-list li");
-  check("project listed", /E2E Plate/.test(await page.locator(".project-list").innerText()));
+  await check("project listed", async () => /E2E Plate/.test(await page.locator(".project-list").innerText()));
 
   // Rename and update: the cloud title must follow.
   await page.locator(".project-title-input").fill("E2E Plate v2");
   await page.getByRole("button", { name: /Update Cloud Copy/ }).click();
   await page.waitForFunction(() => /v2/.test(document.querySelector(".project-list")?.textContent ?? ""));
-  check("renaming + update renames the cloud copy", true);
+  await check("renaming + update renames the cloud copy", true);
 
   // Make public, copy link -> open as anonymous in a fresh context.
   await page.locator(".visibility-toggle select").selectOption("public");
@@ -176,9 +174,9 @@ try {
   const anon = await browser.newPage({ viewport: { width: 1200, height: 800 } });
   await anon.goto(`${base}/#/d/${id}`);
   await anon.getByText(/Viewing a shared project/).waitFor();
-  check(
+  await check(
     "anonymous visitor sees the shared drawing read-only-ish",
-    (await anon.locator(".project-title-input").inputValue()) === "E2E Plate v2",
+    async () => (await anon.locator(".project-title-input").inputValue()) === "E2E Plate v2",
   );
 
   // Sample load/error: private -> anonymous gets a visible error, not an alert.
@@ -187,16 +185,17 @@ try {
   const anon2 = await browser.newPage();
   await anon2.goto(`${base}/#/d/${id}`);
   await anon2.locator(".issues-panel").waitFor();
-  check("private link shows an inline error", /Could not open the link/.test(await anon2.locator(".issues-panel").innerText()));
+  await check("private link shows an inline error", async () =>
+    /Could not open the link/.test(await anon2.locator(".issues-panel").innerText()),
+  );
 
-  check("no console errors/warnings", problems.length === 0);
+  await check("no console errors/warnings", problems.length === 0);
   if (problems.length) console.log(problems);
 } catch (err) {
-  console.error(err);
-  failed = true;
+  crashed(err);
 } finally {
   await browser?.close();
   server.kill();
   fs.rmSync(tmp, { recursive: true, force: true });
 }
-process.exit(failed ? 1 : 0);
+process.exit(exitCode());

@@ -17,6 +17,8 @@ describe("project files", () => {
     ["a JSON array", "[]", /drawing is missing/],
     ["no document", "{}", /drawing is missing/],
     ["a document without entity lists", JSON.stringify({ document: { title: "x" } }), /no entities\/dimensions/],
+    ["a null entity", JSON.stringify({ document: { ...doc(), entities: [null] } }), /damaged: Entity is not an object/],
+    ["a dimension without a target", JSON.stringify({ document: { ...doc(), dimensions: [{ id: "d" }] } }), /damaged: Dimension 'd'/],
     ["a newer project format", JSON.stringify({ formatVersion: 99, document: doc() }), /newer version/],
     ["a newer document format", JSON.stringify({ document: { ...doc(), formatVersion: 99 } }), /newer version/],
   ])("rejects %s with a clear error", (_name, text, message) => {

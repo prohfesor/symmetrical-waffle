@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { createEmptyDocument } from "@wafflecad/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clearAutosave, readAutosave, writeAutosave } from "./autosave.js";
+import { clearAutosave, readAutosave, readSetAside, removeSetAside, setAsideAutosave, writeAutosave } from "./autosave.js";
 import { localStore } from "./localStore.js";
 import { decodeSnapshot, encodeSnapshot, isSnapshotHash, MAX_SNAPSHOT_LINK_LENGTH } from "./snapshotLink.js";
 
@@ -138,6 +138,20 @@ describe("autosave", () => {
     expect(readAutosave()).toBeNull();
   });
 
+  it("REGRESSION: work set aside for a share link is kept apart from later autosaves, and each can be removed", () => {
+    for (const title of ["First", "Second"]) {
+      writeAutosave({ document: doc(title), paramsText: "" }, null);
+      setAsideAutosave();
+      expect(readAutosave()).toBeNull();
+    }
+    setAsideAutosave(); // nothing autosaved: adds nothing
+    writeAutosave({ document: doc("Shared edit"), paramsText: "" }, null);
+    const kept = readSetAside();
+    expect(kept.map((w) => w.document.title)).toEqual(["First", "Second"]);
+    removeSetAside(kept[0].key);
+    expect(readSetAside().map((w) => w.document.title)).toEqual(["Second"]);
+  });
+
   it("tolerates unavailable storage", () => {
     vi.stubGlobal("localStorage", {
       getItem: () => {
@@ -153,5 +167,7 @@ describe("autosave", () => {
     expect(() => writeAutosave({ document: doc(), paramsText: "" }, null)).not.toThrow();
     expect(readAutosave()).toBeNull();
     expect(() => clearAutosave()).not.toThrow();
+    expect(() => setAsideAutosave()).not.toThrow();
+    expect(readSetAside()).toEqual([]);
   });
 });

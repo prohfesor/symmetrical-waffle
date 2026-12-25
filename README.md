@@ -83,16 +83,16 @@ enhancement but is a substantially larger undertaking.
 
 ## Drawing tools and shortcuts
 
-| Key                                      | Tool / action                                                                      |
-| ---------------------------------------- | ---------------------------------------------------------------------------------- |
-| `S`                                      | Select: click to select, drag a free point to move it                              |
-| `L` `C` `R` `A` `P`                      | Line, Circle, Rectangle, Arc, Polyline (Enter or double-click finishes a polyline) |
-| `M`                                      | Mirror: click the entities, press Enter, then click two points for the axis        |
-| `D` `K`                                  | Linear dimension, Radius dimension                                                 |
-| `F3` / `F9`                              | Toggle object snap / 1 mm grid snap                                                |
-| `Shift`                                  | While placing a point: constrain the direction to 15° steps                        |
-| `Esc` / `Delete`                         | Cancel the shape in progress / delete the selection                                |
-| Space-drag, middle or right-drag, scroll | Pan, pan, zoom                                                                     |
+| Key                                      | Tool / action                                                                                       |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `S`                                      | Select: click to select, drag a free point to move it                                               |
+| `L` `C` `R` `A` `P`                      | Line, Circle, Rectangle, Arc, Polyline (Enter, double-click or switching tools finishes a polyline) |
+| `M`                                      | Mirror: click the entities, press Enter, then click two points for the axis                         |
+| `D` `K`                                  | Linear dimension, Radius dimension                                                                  |
+| `F3` / `F9`                              | Toggle object snap / 1 mm grid snap                                                                 |
+| `Shift`                                  | While placing a point: constrain the direction to 15° steps                                         |
+| `Esc` / `Delete`                         | Cancel the shape in progress / delete the selection                                                 |
+| Space-drag, middle or right-drag, scroll | Pan, pan, zoom                                                                                      |
 
 Shortcuts follow the physical key, so they work on any keyboard layout. The **?** button in the app has the full help.
 
@@ -218,6 +218,8 @@ what the `Deploy to GitHub Pages` CI job publishes from `main` once the checks p
   browser's IndexedDB (the Projects panel lists them), and **Save File** /
   **Open File** back them up as `.wafflecad.json`
 - unsaved work is **autosaved** and comes back after a reload or crash
+- opening a share link over unsaved work sets that work aside; an **Unsaved work**
+  panel offers to restore it
 - **Share link** copies a URL that contains the (compressed) drawing itself
   after the `#`, so it works without a server and the data never goes over the
   network; whoever opens it gets their own copy

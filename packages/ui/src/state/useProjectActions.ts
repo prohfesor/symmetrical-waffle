@@ -33,12 +33,14 @@ export function useProjectActions() {
   }, [confirmDiscard, dispatch]);
 
   const saveFile = useCallback(async () => {
+    const project = { document: state.document, paramsText: state.paramsText };
     try {
-      if (await saveProjectFile(`${title}.wafflecad.json`, state.document, state.paramsText)) dispatch({ type: "MARK_SAVED" });
+      if (await saveProjectFile(`${title}.wafflecad.json`, project.document, project.paramsText))
+        dispatch({ type: "MARK_SAVED", project, serial: state.projectSerial });
     } catch (err) {
       alert(`Could not save the file: ${errorMessage(err)}`);
     }
-  }, [dispatch, state.document, state.paramsText, title]);
+  }, [dispatch, state.document, state.paramsText, state.projectSerial, title]);
 
   const exportDxfToFile = useCallback(async () => {
     if (

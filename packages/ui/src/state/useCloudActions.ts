@@ -35,13 +35,14 @@ export function useCloudActions() {
 
   /** Loads a saved (or shared public) project into the editor. */
   const open = useCallback(
-    (id: string) =>
+    (id: string, opts: { fromLink?: boolean } = {}) =>
       run(async () => {
         const full = await store.get(id);
         dispatch({
           type: "LOAD_PROJECT",
           project: { document: normalizeDocument(full.document), paramsText: full.paramsText },
           binding: { id: full.id, visibility: full.visibility, isOwner: full.isOwner === true },
+          fromLink: opts.fromLink,
         });
       }),
     [dispatch, run, store],
@@ -54,15 +55,16 @@ export function useCloudActions() {
         dispatch({ type: "SET_LOGIN_DIALOG", open: true });
         return Promise.resolve();
       }
-      const { document, paramsText, cloudBinding } = state;
+      const { document, paramsText, cloudBinding, projectSerial: serial } = state;
+      const project = { document, paramsText };
       const title = document.title?.trim() || "Untitled";
       return run(async () => {
         if (!asCopy && cloudBinding?.isOwner) {
           await store.update(cloudBinding.id, { title, document, paramsText });
-          dispatch({ type: "MARK_SAVED" });
+          dispatch({ type: "MARK_SAVED", project, serial });
         } else {
           const created = await store.create(title, document, paramsText);
-          dispatch({ type: "MARK_SAVED", binding: { id: created.id, visibility: created.visibility, isOwner: true } });
+          dispatch({ type: "MARK_SAVED", project, serial, binding: { id: created.id, visibility: created.visibility, isOwner: true } });
         }
       });
     },
@@ -75,7 +77,7 @@ export function useCloudActions() {
       if (!binding) return Promise.resolve();
       return run(async () => {
         const updated = await store.update(binding.id, { visibility });
-        dispatch({ type: "SET_CLOUD_BINDING", binding: { id: updated.id, visibility: updated.visibility, isOwner: true } });
+        dispatch({ type: "SET_CLOUD_VISIBILITY", id: updated.id, visibility: updated.visibility });
       });
     },
     [dispatch, run, state.cloudBinding, store],

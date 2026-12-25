@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { isTypingTarget } from "../canvas/useModifierKeys.js";
 import { TOOL_SHORTCUTS } from "../tools/types.js";
+import { isDialogOpen } from "./reducer.js";
 import { useAppState, useDispatch } from "./store.js";
 
 /** The letter on a key press, independent of keyboard layout ("KeyL" -> "L", so it works on a Ukrainian layout too). */
@@ -18,6 +19,7 @@ export function useShortcuts(): void {
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isDialogOpen(latest.current)) return;
       const { selection } = latest.current;
 
       if (e.key === "F3") {

@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { Canvas } from "./canvas/Canvas.js";
 import { HelpDialog } from "./dialogs/HelpDialog.js";
 import { LoginDialog } from "./dialogs/LoginDialog.js";
@@ -8,8 +8,10 @@ import { ParamsPanel } from "./panels/ParamsPanel.js";
 import { ProjectBar } from "./panels/ProjectBar.js";
 import { ProjectsPanel } from "./panels/ProjectsPanel.js";
 import { PropertyPanel } from "./panels/PropertyPanel.js";
+import { SetAsidePanel } from "./panels/SetAsidePanel.js";
 import { Toolbar } from "./panels/Toolbar.js";
 import { isDirty } from "./state/reducer.js";
+import { commitFocusedField } from "./util/focus.js";
 import { useAppState, useDispatch, useResolvedDrawing } from "./state/store.js";
 import { useProjectActions } from "./state/useProjectActions.js";
 import { useAutosave } from "./state/useAutosave.js";
@@ -19,16 +21,24 @@ import { useStartup } from "./state/useStartup.js";
 /** Wires the desktop shell's native menu to the same actions as the toolbar. */
 function useNativeMenu(actions: ReturnType<typeof useProjectActions>): void {
   const dispatch = useDispatch();
+  const latest = useRef(actions);
+  latest.current = actions;
   useEffect(() => {
     if (!window.wafflecadNative) return;
-    return window.wafflecadNative.onMenuAction((action) => {
+    function perform(action: string) {
+      const actions = latest.current;
       if (action === "new") actions.newProject();
       else if (action === "open") void actions.openFile();
       else if (action === "save") void actions.saveFile();
       else if (action === "exportDxf") void actions.exportDxf();
       else if (action === "print") dispatch({ type: "SET_PRINT_DIALOG", open: true });
+    }
+    return window.wafflecadNative.onMenuAction((action) => {
+      // A menu shortcut leaves the focus where it is, so commit a half-typed field first and act on the result.
+      commitFocusedField();
+      setTimeout(() => perform(action));
     });
-  }, [actions, dispatch]);
+  }, [dispatch]);
 }
 
 export function App() {
@@ -70,6 +80,7 @@ export function App() {
       <div className="app-body">
         <ProjectsPanel />
         <div className="sidebar left">
+          <SetAsidePanel />
           <ParamsPanel />
         </div>
         <Canvas />
