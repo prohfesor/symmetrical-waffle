@@ -92,7 +92,7 @@ describe("snapshot links", () => {
       .replace(/\+/g, "-")
       .replace(/\//g, "_")
       .replace(/=+$/, "");
-    await expect(decodeSnapshot(`#/s/${b64}`)).rejects.toThrow(/Not a parametric CAD project/);
+    await expect(decodeSnapshot(`#/s/${b64}`)).rejects.toThrow(/Not a Symmetrical Waffle project/);
     expect(fragment).toBeTruthy();
   });
 

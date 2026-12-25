@@ -8,7 +8,7 @@ export function HelpDialog() {
   const close = () => dispatch({ type: "SET_HELP_DIALOG", open: false });
 
   return (
-    <Modal title="Parametric CAD" className={`help-dialog ${showHelp ? "expanded" : ""}`} onClose={close}>
+    <Modal title="Symmetrical Waffle" className={`help-dialog ${showHelp ? "expanded" : ""}`} onClose={close}>
       <div className="help-about">
         <p className="help-tagline">Parametric CAD editor</p>
         <p className="panel-help">

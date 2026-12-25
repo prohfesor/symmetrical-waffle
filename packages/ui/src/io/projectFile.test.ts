@@ -13,7 +13,7 @@ describe("project files", () => {
 
   it.each([
     ["not JSON", "{{{", /not valid JSON/],
-    ["JSON null", "null", /Not a parametric CAD project/],
+    ["JSON null", "null", /Not a Symmetrical Waffle project/],
     ["a JSON array", "[]", /drawing is missing/],
     ["no document", "{}", /drawing is missing/],
     ["a document without entity lists", JSON.stringify({ document: { title: "x" } }), /no entities\/dimensions/],

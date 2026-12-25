@@ -20,10 +20,10 @@ export class ProjectFormatError extends Error {
  */
 export function normalizeDocument(raw: unknown): DrawingDocument {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw))
-    throw new ProjectFormatError("Not a parametric CAD project: the drawing is missing");
+    throw new ProjectFormatError("Not a Symmetrical Waffle project: the drawing is missing");
   const doc = raw as Partial<DrawingDocument>;
   if (!Array.isArray(doc.entities) || !Array.isArray(doc.dimensions)) {
-    throw new ProjectFormatError("Not a parametric CAD project: the drawing has no entities/dimensions lists");
+    throw new ProjectFormatError("Not a Symmetrical Waffle project: the drawing has no entities/dimensions lists");
   }
   if (typeof doc.formatVersion === "number" && doc.formatVersion > DOCUMENT_FORMAT_VERSION) {
     throw new ProjectFormatError(`This drawing was made by a newer version of the app (format ${doc.formatVersion}); update to open it`);
@@ -51,9 +51,9 @@ export function parseProject(text: string): ProjectFile {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new ProjectFormatError("Not a parametric CAD project: the file is not valid JSON");
+    throw new ProjectFormatError("Not a Symmetrical Waffle project: the file is not valid JSON");
   }
-  if (typeof data !== "object" || data === null) throw new ProjectFormatError("Not a parametric CAD project");
+  if (typeof data !== "object" || data === null) throw new ProjectFormatError("Not a Symmetrical Waffle project");
   const file = data as { formatVersion?: unknown; document?: unknown; paramsText?: unknown };
   if (typeof file.formatVersion === "number" && file.formatVersion > PROJECT_FORMAT_VERSION) {
     throw new ProjectFormatError(`This project file is from a newer version of the app (format ${file.formatVersion}); update to open it`);

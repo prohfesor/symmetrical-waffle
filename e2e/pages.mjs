@@ -41,7 +41,7 @@ try {
 
   await page.goto(base);
   await page.waitForSelector("canvas");
-  await check("loads from a sub-path with no server", async () => (await page.title()) === "Parametric CAD");
+  await check("loads from a sub-path with no server", async () => (await page.title()) === "Symmetrical Waffle");
   await check("no sign-in UI in the static flavour", async () => (await page.getByRole("button", { name: "Sign in" }).count()) === 0);
   await check("offers saving in the browser", async () => (await page.getByRole("button", { name: /Save in Browser/ }).count()) === 1);
   await check("never calls an API", apiCalls.length === 0);
