@@ -6,7 +6,7 @@ Thanks for taking a look! The project is an npm-workspaces monorepo; see the
 ## Setup
 
 ```sh
-npm install          # Node.js 22.5 or newer
+npm install          # Node.js 22.12 or newer
 npm run dev:ui       # the app on http://localhost:5173
 ```
 
