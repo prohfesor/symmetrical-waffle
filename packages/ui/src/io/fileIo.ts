@@ -28,7 +28,7 @@ async function saveText(defaultName: string, content: string, mime: string, filt
 }
 
 export function saveProjectFile(defaultName: string, document: DrawingDocument, paramsText: string): Promise<boolean> {
-  return saveText(defaultName, serializeProject(document, paramsText), "application/json", "Parametric CAD Project", [
+  return saveText(defaultName, serializeProject(document, paramsText), "application/json", "Symmetrical Waffle Project", [
     "wafflecad.json",
     "json",
   ]);
@@ -36,7 +36,7 @@ export function saveProjectFile(defaultName: string, document: DrawingDocument, 
 
 /** Saves an autosaved project as it was stored; it opens like any other project file. */
 export function saveRecoveryFile(text: string): Promise<boolean> {
-  return saveText("recovered.wafflecad.json", text, "application/json", "Parametric CAD Project", ["wafflecad.json", "json"]);
+  return saveText("recovered.wafflecad.json", text, "application/json", "Symmetrical Waffle Project", ["wafflecad.json", "json"]);
 }
 
 export function exportDxfFile(defaultName: string, dxf: string): Promise<boolean> {
@@ -59,7 +59,7 @@ export async function exportPdfFile(defaultName: string, bytes: Uint8Array): Pro
 /** Lets the user pick a project file; null if they cancel. Throws ProjectFormatError for a file that isn't a project. */
 export async function openProjectFile(): Promise<ProjectFile | null> {
   if (isDesktop()) {
-    const result = await window.wafflecadNative!.openText({ filters: [{ name: "Parametric CAD Project", extensions: ["json"] }] });
+    const result = await window.wafflecadNative!.openText({ filters: [{ name: "Symmetrical Waffle Project", extensions: ["json"] }] });
     return result.canceled || result.content === undefined ? null : parseProject(result.content);
   }
   const file = await pickTextFile(".wafflecad.json,.json,application/json");

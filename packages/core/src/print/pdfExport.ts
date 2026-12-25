@@ -297,7 +297,7 @@ function drawIndexSheet(
 async function createDocument(title: string) {
   const pdf = await PDFDocument.create();
   pdf.setTitle(title);
-  pdf.setCreator("Parametric CAD");
+  pdf.setCreator("Symmetrical Waffle");
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const supported = new Set(font.getCharacterSet());
   const safeText = (text: string) => toPdfSafeText(text, supported);

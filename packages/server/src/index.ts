@@ -14,7 +14,9 @@ const server = app.express.listen(config.port, () => {
     `[server] sign-in: ${config.loginMode}; session cookies: ${config.secureCookies ? "Secure (https)" : "not Secure (http)"}; UI: ${config.uiDistDir ? "served from this process" : "not served (run the UI separately)"}`,
   );
   if (config.loginMode === "dev") {
-    console.warn("[server] Google sign-in is not configured -- using the development-only stub login. See README to add real credentials.");
+    console.warn(
+      "[server] Google sign-in is not configured -- using the development-only stub login. See docs/deployment.md to add real credentials.",
+    );
   } else if (config.loginMode === "none") {
     console.warn("[server] No sign-in method is enabled (set GOOGLE_CLIENT_ID/SECRET, or ALLOW_DEV_LOGIN=true for testing).");
   }
