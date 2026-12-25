@@ -92,7 +92,11 @@ export function dimensionGraphics(d: ResolvedDimension): DimensionGraphics {
     case "diameter":
       return { lines: [[d.onCircle, d.leaderEnd]], arcs: [], label };
     case "angular":
-      return { lines: [], arcs: [{ center: d.center, radius: d.radius, startDeg: d.startAngleDeg, endDeg: d.endAngleDeg }], label };
+      return {
+        lines: d.extensionLines,
+        arcs: [{ center: d.center, radius: d.radius, startDeg: d.startAngleDeg, endDeg: d.endAngleDeg }],
+        label,
+      };
   }
 }
 

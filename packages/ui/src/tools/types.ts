@@ -64,7 +64,12 @@ export const DIMENSION_TOOLS: ToolInfo[] = [
   },
   { id: "dim-radius", label: "Radius", hint: "Click a circle or arc, then click to place the leader.", shortcut: "K" },
   { id: "dim-diameter", label: "Diameter", hint: "Click a circle, then click to place the leader.", shortcut: "O" },
-  { id: "dim-angle", label: "Angle", hint: "Click an arc, then click to place the angle it spans.", shortcut: "G" },
+  {
+    id: "dim-angle",
+    label: "Angle",
+    hint: "Click an arc, or two lines that aren't parallel, then click to place the angle.",
+    shortcut: "G",
+  },
 ];
 
 export const ALL_TOOLS: ToolInfo[] = [...TOOLS, ...DIMENSION_TOOLS];

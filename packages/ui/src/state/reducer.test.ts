@@ -138,6 +138,14 @@ describe("reducer", () => {
       expect(state.document.dimensions.map((d) => d.id)).toEqual(["dim_hole"]); // dim_w and dim_h referenced rect1.*
     });
 
+    it("removing either line removes the angle between them", () => {
+      const angle = { id: "da", target: { kind: "lineAngle" as const, line1: "hole1", line2: "m1.hole2" }, displayOffset: 5 };
+      for (const id of ["hole1", "hole2"]) {
+        const state = run(createInitialState(), { type: "ADD_DIMENSION", dimension: angle }, { type: "REMOVE_ENTITY", id });
+        expect(state.document.dimensions.map((d) => d.id)).not.toContain("da");
+      }
+    });
+
     it("keeps the selection when something else is removed", () => {
       const state = run(
         createInitialState(),

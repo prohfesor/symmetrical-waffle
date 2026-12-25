@@ -96,6 +96,8 @@ export type ResolvedDimension =
       arcEnd: Vec2;
       startAngleDeg: number;
       endAngleDeg: number;
+      /** From the measured lines to the dimension arc, where it lies beyond their ends. */
+      extensionLines: [Vec2, Vec2][];
       textPos: Vec2;
       text: string;
     };

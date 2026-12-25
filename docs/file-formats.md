@@ -80,15 +80,21 @@ or anchored to another entity's named point,
 ### Dimensions
 
 A dimension has an `id`, a `target`, a `displayOffset` (how far from the
-geometry it is drawn, in mm) and an optional `precision` (decimals).
+geometry it is drawn, in mm; for `lineAngle`, the radius of its arc) and an optional `precision` (decimals).
 
-| `target.kind`               | Other fields                                         | Tool     |
-| --------------------------- | ---------------------------------------------------- | -------- |
-| `lineLength`                | `entityId`                                           | Length   |
-| `pointDistance`             | `from`, `to`: named points such as `"plate.corner0"` | Distance |
-| `circleRadius`, `arcRadius` | `entityId`                                           | Radius   |
-| `circleDiameter`            | `entityId`                                           | Diameter |
-| `arcAngle`                  | `entityId`                                           | Angle    |
+| `target.kind`               | Other fields                                                                           | Tool     |
+| --------------------------- | -------------------------------------------------------------------------------------- | -------- |
+| `lineLength`                | `entityId`                                                                             | Length   |
+| `pointDistance`             | `from`, `to`: named points such as `"plate.corner0"`                                   | Distance |
+| `circleRadius`, `arcRadius` | `entityId`                                                                             | Radius   |
+| `circleDiameter`            | `entityId`                                                                             | Diameter |
+| `arcAngle`                  | `entityId`                                                                             | Angle    |
+| `lineAngle`                 | `line1`, `line2`: ids of lines that aren't parallel; optional `reversed1`, `reversed2` | Angle    |
+
+Two crossing lines make four angles. `lineAngle` measures the one that opens
+towards the `p2` of both lines; `reversed1` or `reversed2` set to `true` makes
+it open towards that line's `p1` instead. Lines that don't reach each other are
+extended to where they would cross.
 
 ## DXF export
 

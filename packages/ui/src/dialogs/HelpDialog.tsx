@@ -103,7 +103,10 @@ export function HelpDialog() {
                 <td>
                   <kbd>G</kbd> Angle dimension
                 </td>
-                <td>Click an arc, then click where to place the angle it spans.</td>
+                <td>
+                  Click an arc, or two lines, then click where to place the angle. For two lines, the spot you click also picks which of the
+                  angles between them is measured.
+                </td>
               </tr>
             </tbody>
           </table>

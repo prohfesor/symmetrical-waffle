@@ -130,8 +130,8 @@ function dimensionTargetsEntity(d: Dimension, entityId: string): boolean {
   // A mirror's copies are named "<mirror>.<source>", so a copy goes when either its mirror or its source does.
   const involves = (id: string) => id.split(".").includes(entityId);
   if ("entityId" in t) return involves(t.entityId);
-  if (t.kind === "pointDistance") return involves(t.from) || involves(t.to);
-  return false;
+  if (t.kind === "lineAngle") return involves(t.line1) || involves(t.line2);
+  return involves(t.from) || involves(t.to);
 }
 
 function dropSelection(selection: Selection, kind: "entity" | "dimension", id: string): Selection {
