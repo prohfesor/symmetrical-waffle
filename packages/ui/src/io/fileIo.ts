@@ -66,7 +66,7 @@ export async function openProjectFile(): Promise<ProjectFile | null> {
   return file ? parseProject(file.text) : null;
 }
 
-export function pickTextFile(accept: string): Promise<{ name: string; text: string } | null> {
+function pickTextFile(accept: string): Promise<{ name: string; text: string } | null> {
   return new Promise((resolve, reject) => {
     const input = document.createElement("input");
     input.type = "file";

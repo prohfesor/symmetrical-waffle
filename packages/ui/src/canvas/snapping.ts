@@ -23,7 +23,7 @@ export function findSnapPoint(drawing: ResolvedDrawing, world: Vec2, radius: num
   return best;
 }
 
-export const GRID_SNAP_STEP_MM = 1;
+const GRID_SNAP_STEP_MM = 1;
 
 export function snapToGrid(world: Vec2, step: number = GRID_SNAP_STEP_MM): Vec2 {
   return { x: Math.round(world.x / step) * step, y: Math.round(world.y / step) * step };
@@ -57,7 +57,7 @@ export function resolveClickPoint(world: Vec2, drawing: ResolvedDrawing, opts: S
   return { point: world, ref: null };
 }
 
-export const ANGLE_SNAP_STEP_DEG = 15;
+const ANGLE_SNAP_STEP_DEG = 15;
 
 /**
  * Constrains `point` to lie on a ray from `reference` at the nearest multiple

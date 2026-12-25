@@ -1,7 +1,7 @@
 import { Entity, PointDef, roundTo } from "@wafflecad/core";
 
 /** Returns the entity's own draggable PointDef field for a named point, or null if that point is derived (not directly editable by dragging). */
-export function getRootPointDef(entity: Entity, pointName: string): PointDef | null {
+function getRootPointDef(entity: Entity, pointName: string): PointDef | null {
   switch (entity.kind) {
     case "line":
       if (pointName === "p1") return entity.p1;

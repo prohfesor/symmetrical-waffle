@@ -2,7 +2,7 @@ import { topoSort } from "../../util/topoSort.js";
 import { Entity, parseRef, PointDef } from "../types.js";
 
 /** Ids of the entities whose named points this entity's PointDefs anchor onto. Malformed references are left for the resolver to report. */
-export function entityDependencies(entity: Entity): string[] {
+function entityDependencies(entity: Entity): string[] {
   const deps: string[] = [];
   const visit = (pd: PointDef | undefined) => {
     if (pd?.kind === "anchor" && pd.ref.includes(".")) deps.push(parseRef(pd.ref).entityId);

@@ -1,7 +1,7 @@
 import { createEmptyDocument, dimensionProblem, DOCUMENT_FORMAT_VERSION, DrawingDocument, entityProblem } from "@wafflecad/core";
 import type { Project } from "../project.js";
 
-export const PROJECT_FORMAT_VERSION = 1;
+const PROJECT_FORMAT_VERSION = 1;
 
 export interface ProjectFile extends Project {
   formatVersion: number;

@@ -20,7 +20,7 @@ export interface ProjectStore {
 }
 
 /** The signed-in account's projects on @wafflecad/server. */
-export const serverStore: ProjectStore = {
+const serverStore: ProjectStore = {
   list: async () => (await cloudApi.listMyDrawings()).drawings,
   get: cloudApi.getCloudDrawing,
   create: (title, document, paramsText) => cloudApi.createCloudDrawing(title, document, paramsText, "private"),

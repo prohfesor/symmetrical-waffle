@@ -47,7 +47,7 @@ export function distanceToEntity(e: ResolvedEntity, p: Vec2): number {
   }
 }
 
-export function distanceToDimension(d: ResolvedDimension, p: Vec2): number {
+function distanceToDimension(d: ResolvedDimension, p: Vec2): number {
   switch (d.kind) {
     case "linear":
       return distToSegment(p, d.dimLineP1, d.dimLineP2);

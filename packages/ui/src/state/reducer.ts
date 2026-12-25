@@ -84,7 +84,7 @@ export type Action =
 const BLANK_PARAMS_TEXT = `# params.txt -- one "name = expression" per line
 `;
 
-export const DEFAULT_VIEWPORT: Viewport = { centerX: 60, centerY: 40, zoom: 4 };
+const DEFAULT_VIEWPORT: Viewport = { centerX: 60, centerY: 40, zoom: 4 };
 
 export function createInitialState(): AppState {
   const project: Project = { document: createSampleDocument(), paramsText: SAMPLE_PARAMS_TEXT };
