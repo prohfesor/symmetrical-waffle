@@ -1,0 +1,145 @@
+.app-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.sidebar {
+  width: 280px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding: 10px;
+  background: #fafbfc;
+}
+
+.sidebar.left {
+  border-right: 1px solid var(--border-subtle);
+}
+
+.sidebar.right {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.sidebar-toggle {
+  float: right;
+  padding: 0 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.sidebar.collapsed {
+  width: 28px;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* The whole strip opens the panel again. */
+.sidebar.collapsed .sidebar-toggle {
+  float: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 8px 0;
+  border: none;
+  border-radius: 0;
+}
+
+.sidebar-title {
+  writing-mode: vertical-rl;
+  font-size: 12px;
+}
+
+.problem-count {
+  min-width: 18px;
+  padding: 1px 4px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: var(--surface);
+  font-size: 11px;
+}
+
+.panel {
+  margin-bottom: 14px;
+}
+
+.panel h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+}
+
+.params-panel textarea {
+  width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  resize: vertical;
+}
+
+.issue-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.values-preview {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.values-preview table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.values-preview td {
+  padding: 2px 4px;
+  border-bottom: 1px solid #eee;
+}
+
+.values-preview td:last-child {
+  text-align: right;
+  font-family: ui-monospace, monospace;
+}
+
+.issues-panel {
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: 4px;
+  padding: 8px;
+}
+
+.issues-panel h3 {
+  color: var(--danger);
+}
+
+.set-aside-panel {
+  background: var(--hover);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px;
+}
+
+.set-aside-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.set-aside-item span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

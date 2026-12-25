@@ -1,0 +1,79 @@
+.project-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 12px;
+  background: var(--hover);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+
+.project-bar-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.project-title-input {
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-strong);
+  padding: 4px 6px;
+  border-radius: 4px;
+  min-width: 160px;
+}
+
+.project-title-input:hover {
+  border-color: var(--border-strong);
+}
+
+.project-title-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: var(--surface);
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.cloud-user {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.visibility-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.visibility-toggle select {
+  padding: 3px 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.unsaved-dot {
+  color: var(--accent);
+  font-size: 10px;
+  margin-left: -2px;
+}

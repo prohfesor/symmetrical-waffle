@@ -1,5 +1,5 @@
 import { Dimension, Entity, generateId, ResolvedDrawing, roundTo, Vec2, distance } from "@wafflecad/core";
-import { buildArc, buildCircle, buildLine, buildPolyline, buildRectangle, ClickPoint } from "../tools/build.js";
+import { buildArc, buildCircle, buildLine, buildMirror, buildPolyline, buildRectangle, ClickPoint } from "../tools/build.js";
 import type { ToolId } from "../tools/types.js";
 import { hitTestEntities } from "./hitTest.js";
 
@@ -132,15 +132,7 @@ function advanceMirror(session: ToolSession, click: ClickPoint, raw: Vec2, drawi
     return { session: { ...session, picked } };
   }
   if (session.clicks.length === 0) return { session: { ...session, clicks: [click] } };
-  const point = (c: ClickPoint) =>
-    c.snapRef ? { kind: "anchor" as const, ref: c.snapRef } : { kind: "free" as const, x: roundTo(c.world.x), y: roundTo(c.world.y) };
-  const entity: Entity = {
-    id: generateId("mirror"),
-    kind: "mirror",
-    axis: { p1: point(session.clicks[0]), p2: point(click) },
-    sources: session.picked,
-  };
-  return doneEntity(entity);
+  return doneEntity(buildMirror(session.clicks[0], click, session.picked));
 }
 
 /** Enter: finishes a polyline, or confirms the mirror tool's picked entities. */

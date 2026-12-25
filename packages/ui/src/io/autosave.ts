@@ -1,5 +1,5 @@
 import { generateId } from "@wafflecad/core";
-import type { CloudBinding, Project } from "../state/reducer.js";
+import type { CloudBinding, Project } from "../project.js";
 import { normalizeDocument } from "./projectFile.js";
 
 /**

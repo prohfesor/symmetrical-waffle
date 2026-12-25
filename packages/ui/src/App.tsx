@@ -8,7 +8,7 @@ import { readSetAside } from "./io/autosave.js";
 import { ParamsPanel } from "./panels/ParamsPanel.js";
 import { ProjectBar } from "./panels/ProjectBar.js";
 import { ProjectsPanel } from "./panels/ProjectsPanel.js";
-import { PropertyPanel } from "./panels/PropertyPanel.js";
+import { PropertyPanel } from "./panels/properties/PropertyPanel.js";
 import { SetAsidePanel } from "./panels/SetAsidePanel.js";
 import { SidePanel } from "./panels/SidePanel.js";
 import { Toolbar } from "./panels/Toolbar.js";

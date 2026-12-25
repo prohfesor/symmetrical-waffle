@@ -1,5 +1,6 @@
-import { createEmptyDocument, DrawingDocument, makeRef } from "@wafflecad/core";
+import { createEmptyDocument, DrawingDocument, makeRef } from "./geom/index.js";
 
+/** The plate a new user finds in the editor; samples/ holds a larger version of it (scripts/gen-sample.mjs). */
 export function createSampleDocument(): DrawingDocument {
   const doc = createEmptyDocument();
   doc.title = "L-Bracket Plate";
@@ -39,3 +40,10 @@ export function createSampleDocument(): DrawingDocument {
   ];
   return doc;
 }
+
+export const SAMPLE_PARAMS_TEXT = `# L-bracket plate parameters -- edit these and the drawing updates live.
+width = 120
+height = 80
+hole_d = 8
+hole_margin = 15
+`;

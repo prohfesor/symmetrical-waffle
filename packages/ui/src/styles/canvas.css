@@ -1,0 +1,12 @@
+.canvas-container {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.canvas-container canvas {
+  display: block;
+  touch-action: none;
+  /* cursor is set inline per-tool/pan-state in Canvas.tsx */
+}

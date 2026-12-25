@@ -1,6 +1,7 @@
 import { Entity } from "@wafflecad/core";
 import { describe, expect, it } from "vitest";
-import { Action, AppState, CloudBinding, createInitialState, isDirty, reducer } from "./reducer.js";
+import type { CloudBinding } from "../project.js";
+import { Action, AppState, createInitialState, isDirty, reducer } from "./reducer.js";
 
 const line = (id: string): Entity => ({
   id,

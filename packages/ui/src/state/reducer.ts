@@ -1,8 +1,7 @@
-import { createEmptyDocument, Dimension, DrawingDocument, Entity } from "@wafflecad/core";
+import { createEmptyDocument, createSampleDocument, Dimension, DrawingDocument, Entity, SAMPLE_PARAMS_TEXT } from "@wafflecad/core";
 import type { CloudUser, LoginMode } from "../io/cloudApi.js";
 import { BUILT_FOR_LOCAL_STORAGE, StorageMode } from "../io/projectStore.js";
-import { createSampleDocument } from "../sample/sampleDocument.js";
-import { BLANK_PARAMS_TEXT, SAMPLE_PARAMS_TEXT } from "../sample/sampleParams.js";
+import type { CloudBinding, Project } from "../project.js";
 import type { ToolId } from "../tools/types.js";
 import { EMPTY_HISTORY, endGroup, History, recordEdit, redo, Travel, undo } from "./history.js";
 
@@ -14,20 +13,6 @@ export interface Viewport {
   centerY: number;
   /** Screen pixels per one document millimeter. */
   zoom: number;
-}
-
-/** The current drawing's link to its saved copy in the active store (the account's projects, or this browser's), if any. */
-export interface CloudBinding {
-  id: string;
-  visibility: "private" | "public";
-  /** False when this was opened from someone else's public share link -- saving creates a new copy instead of overwriting theirs. */
-  isOwner: boolean;
-}
-
-/** A drawing together with its params text: the unit that is saved, loaded and compared for unsaved changes. */
-export interface Project {
-  document: DrawingDocument;
-  paramsText: string;
 }
 
 export interface AppState extends Project {
@@ -95,6 +80,9 @@ export type Action =
   | { type: "SET_CLOUD_USER"; user: CloudUser | null; loginMode: LoginMode }
   | { type: "SET_CLOUD_BINDING"; binding: CloudBinding | null }
   | { type: "SET_CLOUD_VISIBILITY"; id: string; visibility: CloudBinding["visibility"] };
+
+const BLANK_PARAMS_TEXT = `# params.txt -- one "name = expression" per line
+`;
 
 export const DEFAULT_VIEWPORT: Viewport = { centerX: 60, centerY: 40, zoom: 4 };
 

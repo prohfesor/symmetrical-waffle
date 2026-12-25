@@ -1,0 +1,62 @@
+.help-dialog {
+  width: 420px;
+  transition: width 0.15s ease;
+}
+
+.help-dialog.expanded {
+  width: 640px;
+  max-width: 90vw;
+}
+
+.help-tagline {
+  margin: 0 0 10px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.help-content {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.help-content h3 {
+  font-size: 12.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+  margin: 16px 0 6px;
+}
+
+.help-content h3:first-child {
+  margin-top: 0;
+}
+
+.help-content ul {
+  margin: 0 0 4px;
+  padding-left: 20px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.help-content li {
+  margin-bottom: 4px;
+}
+
+.help-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.help-table td {
+  padding: 4px 8px 4px 0;
+  vertical-align: top;
+  border-bottom: 1px solid #f0f1f4;
+}
+
+.help-table td:first-child {
+  white-space: nowrap;
+  font-weight: 600;
+  width: 1%;
+}
