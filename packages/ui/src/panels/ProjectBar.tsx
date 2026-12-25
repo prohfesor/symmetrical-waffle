@@ -142,7 +142,7 @@ export function ProjectBar() {
     <div className="project-bar">
       <div className="project-bar-group">
         <button
-          className={`projects-toggle ${state.projectsPanelOpen ? "active" : ""}`}
+          className={state.projectsPanelOpen ? "active" : ""}
           title="Show/hide saved projects"
           onClick={() => dispatch({ type: "SET_PROJECTS_PANEL", open: !state.projectsPanelOpen })}
         >

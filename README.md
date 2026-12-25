@@ -91,6 +91,7 @@ enhancement but is a substantially larger undertaking.
 | `D` `K`                                  | Linear dimension, Radius dimension                                                                  |
 | `F3` / `F9`                              | Toggle object snap / 1 mm grid snap                                                                 |
 | `Shift`                                  | While placing a point: constrain the direction to 15° steps                                         |
+| `Ctrl+Z` / `Ctrl+Shift+Z`, `Ctrl+Y`      | Undo (while drawing: the last click) / redo; `Cmd` on a Mac                                         |
 | `Esc` / `Delete`                         | Cancel the shape in progress / delete the selection                                                 |
 | Space-drag, middle or right-drag, scroll | Pan, pan, zoom                                                                                      |
 
@@ -387,7 +388,6 @@ npm run samples
 
 - No arbitrary geometric constraint solver (see above) -- parametrics are
   per-entity fields plus point anchoring.
-- No undo/redo yet.
 - Single layer; no hatching, filled regions, or text annotation entities.
 - DXF dimensions are exported as exploded geometry, not native `DIMENSION`
   entities.

@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { exportPdfFile } from "../io/fileIo.js";
 import { useAppState, useDispatch, useResolvedDrawing } from "../state/store.js";
 import { errorMessage } from "../util/errors.js";
+import { Modal } from "./Modal.js";
 import { PrintPreview } from "./PrintPreview.js";
 import { isSheetEnabled, NO_OVERRIDES, setAllSheets, SheetOverrides, skippedLabels, toggleSheet } from "./sheetSelection.js";
 
@@ -10,6 +11,8 @@ export function PrintDialog() {
   const state = useAppState();
   const dispatch = useDispatch();
   const { drawing } = useResolvedDrawing();
+
+  const close = () => dispatch({ type: "SET_PRINT_DIALOG", open: false });
 
   const [paperName, setPaperName] = useState("A4");
   const [customWidth, setCustomWidth] = useState(210);
@@ -96,7 +99,7 @@ export function PrintDialog() {
         skipTiles: skipped,
       });
       const saved = await exportPdfFile(`${state.document.title?.trim() || "drawing"}.pdf`, bytes);
-      if (saved) dispatch({ type: "SET_PRINT_DIALOG", open: false });
+      if (saved) close();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -107,141 +110,138 @@ export function PrintDialog() {
   const problem = scaleError ?? planError;
 
   return (
-    <div className="modal-backdrop" onClick={() => dispatch({ type: "SET_PRINT_DIALOG", open: false })}>
-      <div className="modal print-dialog" onClick={(e) => e.stopPropagation()}>
-        <h2>Print / Export tiled PDF</h2>
-        <div className="print-layout">
-          <div className="print-form">
-            <label>
-              <span>Paper size</span>
-              <select value={paperName} onChange={(e) => setPaperName(e.target.value)}>
-                {PAPER_SIZES.map((p) => (
-                  <option key={p.name} value={p.name}>
-                    {p.name} ({p.widthMm} x {p.heightMm} mm)
-                  </option>
-                ))}
-                <option value="Custom">Custom...</option>
-              </select>
-            </label>
-            {paperName === "Custom" && (
-              <div className="inline-fields">
-                <label>
-                  <span>Width (mm)</span>
-                  <input type="number" value={customWidth} onChange={(e) => setCustomWidth(Number(e.target.value))} />
-                </label>
-                <label>
-                  <span>Height (mm)</span>
-                  <input type="number" value={customHeight} onChange={(e) => setCustomHeight(Number(e.target.value))} />
-                </label>
-              </div>
-            )}
-
-            <label>
-              <span>Orientation</span>
-              <select value={orientation} onChange={(e) => setOrientation(e.target.value as Orientation)}>
-                <option value="portrait">Portrait</option>
-                <option value="landscape">Landscape</option>
-              </select>
-            </label>
-
-            <label>
-              <span>Scale</span>
-              <select value={scalePreset} onChange={(e) => setScalePreset(e.target.value)}>
-                {SCALE_PRESETS.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-                <option value="custom">Custom...</option>
-              </select>
-            </label>
-            {scalePreset === "custom" && (
-              <label>
-                <span>Custom scale (e.g. 1:15)</span>
-                <input value={customScale} onChange={(e) => setCustomScale(e.target.value)} />
-              </label>
-            )}
-
+    <Modal title="Print / Export tiled PDF" className="print-dialog" onClose={close}>
+      <div className="print-layout">
+        <div className="print-form">
+          <label>
+            <span>Paper size</span>
+            <select value={paperName} onChange={(e) => setPaperName(e.target.value)}>
+              {PAPER_SIZES.map((p) => (
+                <option key={p.name} value={p.name}>
+                  {p.name} ({p.widthMm} x {p.heightMm} mm)
+                </option>
+              ))}
+              <option value="Custom">Custom...</option>
+            </select>
+          </label>
+          {paperName === "Custom" && (
             <div className="inline-fields">
               <label>
-                <span>Margin (mm)</span>
-                <input type="number" min={0} value={marginMm} onChange={(e) => setMarginMm(Number(e.target.value))} />
+                <span>Width (mm)</span>
+                <input type="number" value={customWidth} onChange={(e) => setCustomWidth(Number(e.target.value))} />
               </label>
               <label>
-                <span>Overlap (mm)</span>
-                <input type="number" min={0} value={overlapMm} onChange={(e) => setOverlapMm(Number(e.target.value))} />
+                <span>Height (mm)</span>
+                <input type="number" value={customHeight} onChange={(e) => setCustomHeight(Number(e.target.value))} />
               </label>
             </div>
-
-            <label className="checkbox-field">
-              <input type="checkbox" checked={showCropMarks} onChange={(e) => setShowCropMarks(e.target.checked)} />
-              <span>Crop / registration marks at trim lines</span>
-            </label>
-            <label className="checkbox-field">
-              <input type="checkbox" checked={showOverlapShading} onChange={(e) => setShowOverlapShading(e.target.checked)} />
-              <span>Shade overlap strips</span>
-            </label>
-            <label className="checkbox-field">
-              <input type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} />
-              <span>Sheet labels (title block)</span>
-            </label>
-            <label className="checkbox-field">
-              <input type="checkbox" checked={includeIndexSheet} onChange={(e) => setIncludeIndexSheet(e.target.checked)} />
-              <span>Include assembly index sheet</span>
-            </label>
-          </div>
-
-          <div className="print-preview-pane">
-            <div className="preview-toolbar">
-              <span className="preview-title">Sheet layout</span>
-              <label className="checkbox-field">
-                <input type="checkbox" checked={skipEmpty} onChange={(e) => setSkipEmpty(e.target.checked)} />
-                <span>Skip empty sheets</span>
-              </label>
-              <button disabled={!plan} onClick={() => plan && setOverrides(setAllSheets(true, plan))}>
-                All on
-              </button>
-              <button disabled={!plan} onClick={() => plan && setOverrides(setAllSheets(false, plan))}>
-                All off
-              </button>
-            </div>
-
-            {plan ? (
-              <PrintPreview
-                drawing={drawing}
-                plan={plan}
-                isEnabled={(label) => isSheetEnabled(label, plan, overrides, skipEmpty)}
-                onToggle={(label) => setOverrides(toggleSheet(label, plan, overrides, skipEmpty))}
-              />
-            ) : (
-              <div className="print-preview placeholder">{problem ?? "Nothing to preview -- the drawing has no geometry."}</div>
-            )}
-
-            <p className="preview-legend">
-              <span className="legend-swatch overlap" /> Hatched strips are printed on two neighbouring sheets: lay the sheets over each
-              other there to glue them. Click a sheet to switch it off or on.
-            </p>
-          </div>
-        </div>
-
-        <div className="print-summary">
-          {problem && <p className="error-text">{problem}</p>}
-          {plan && (
-            <p>
-              {selected} of {total} sheet(s) selected ({plan.tiling.cols} x {plan.tiling.rows} at {paper.name} {orientation})
-              {includeIndexSheet && total > 1 ? " + 1 index sheet" : ""}.
-            </p>
           )}
-          {error && <p className="error-text">{error}</p>}
+
+          <label>
+            <span>Orientation</span>
+            <select value={orientation} onChange={(e) => setOrientation(e.target.value as Orientation)}>
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select>
+          </label>
+
+          <label>
+            <span>Scale</span>
+            <select value={scalePreset} onChange={(e) => setScalePreset(e.target.value)}>
+              {SCALE_PRESETS.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+              <option value="custom">Custom...</option>
+            </select>
+          </label>
+          {scalePreset === "custom" && (
+            <label>
+              <span>Custom scale (e.g. 1:15)</span>
+              <input value={customScale} onChange={(e) => setCustomScale(e.target.value)} />
+            </label>
+          )}
+
+          <div className="inline-fields">
+            <label>
+              <span>Margin (mm)</span>
+              <input type="number" min={0} value={marginMm} onChange={(e) => setMarginMm(Number(e.target.value))} />
+            </label>
+            <label>
+              <span>Overlap (mm)</span>
+              <input type="number" min={0} value={overlapMm} onChange={(e) => setOverlapMm(Number(e.target.value))} />
+            </label>
+          </div>
+
+          <label className="checkbox-field">
+            <input type="checkbox" checked={showCropMarks} onChange={(e) => setShowCropMarks(e.target.checked)} />
+            <span>Crop / registration marks at trim lines</span>
+          </label>
+          <label className="checkbox-field">
+            <input type="checkbox" checked={showOverlapShading} onChange={(e) => setShowOverlapShading(e.target.checked)} />
+            <span>Shade overlap strips</span>
+          </label>
+          <label className="checkbox-field">
+            <input type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} />
+            <span>Sheet labels (title block)</span>
+          </label>
+          <label className="checkbox-field">
+            <input type="checkbox" checked={includeIndexSheet} onChange={(e) => setIncludeIndexSheet(e.target.checked)} />
+            <span>Include assembly index sheet</span>
+          </label>
         </div>
 
-        <div className="modal-actions">
-          <button onClick={() => dispatch({ type: "SET_PRINT_DIALOG", open: false })}>Cancel</button>
-          <button className="primary" disabled={busy || !plan || selected === 0} onClick={handleExport}>
-            {busy ? "Exporting..." : "Export PDF"}
-          </button>
+        <div className="print-preview-pane">
+          <div className="preview-toolbar">
+            <span className="preview-title">Sheet layout</span>
+            <label className="checkbox-field">
+              <input type="checkbox" checked={skipEmpty} onChange={(e) => setSkipEmpty(e.target.checked)} />
+              <span>Skip empty sheets</span>
+            </label>
+            <button disabled={!plan} onClick={() => plan && setOverrides(setAllSheets(true, plan))}>
+              All on
+            </button>
+            <button disabled={!plan} onClick={() => plan && setOverrides(setAllSheets(false, plan))}>
+              All off
+            </button>
+          </div>
+
+          {plan ? (
+            <PrintPreview
+              drawing={drawing}
+              plan={plan}
+              isEnabled={(label) => isSheetEnabled(label, plan, overrides, skipEmpty)}
+              onToggle={(label) => setOverrides(toggleSheet(label, plan, overrides, skipEmpty))}
+            />
+          ) : (
+            <div className="print-preview placeholder">{problem ?? "Nothing to preview -- the drawing has no geometry."}</div>
+          )}
+
+          <p className="preview-legend">
+            <span className="legend-swatch overlap" /> Hatched strips are printed on two neighbouring sheets: lay the sheets over each other
+            there to glue them. Click a sheet to switch it off or on.
+          </p>
         </div>
       </div>
-    </div>
+
+      <div className="print-summary">
+        {problem && <p className="error-text">{problem}</p>}
+        {plan && (
+          <p>
+            {selected} of {total} sheet(s) selected ({plan.tiling.cols} x {plan.tiling.rows} at {paper.name} {orientation})
+            {includeIndexSheet && total > 1 ? " + 1 index sheet" : ""}.
+          </p>
+        )}
+        {error && <p className="error-text">{error}</p>}
+      </div>
+
+      <div className="modal-actions">
+        <button onClick={close}>Cancel</button>
+        <button className="primary" disabled={busy || !plan || selected === 0} onClick={handleExport}>
+          {busy ? "Exporting..." : "Export PDF"}
+        </button>
+      </div>
+    </Modal>
   );
 }

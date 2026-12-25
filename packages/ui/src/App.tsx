@@ -1,14 +1,16 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Canvas } from "./canvas/Canvas.js";
 import { HelpDialog } from "./dialogs/HelpDialog.js";
 import { LoginDialog } from "./dialogs/LoginDialog.js";
 import { PrintDialog } from "./dialogs/PrintDialog.js";
 import { isDesktop } from "./io/nativeBridge.js";
+import { readSetAside } from "./io/autosave.js";
 import { ParamsPanel } from "./panels/ParamsPanel.js";
 import { ProjectBar } from "./panels/ProjectBar.js";
 import { ProjectsPanel } from "./panels/ProjectsPanel.js";
 import { PropertyPanel } from "./panels/PropertyPanel.js";
 import { SetAsidePanel } from "./panels/SetAsidePanel.js";
+import { SidePanel } from "./panels/SidePanel.js";
 import { Toolbar } from "./panels/Toolbar.js";
 import { isDialogOpen, isDirty } from "./state/reducer.js";
 import { commitFocusedField, hasTypingToUndo } from "./util/focus.js";
@@ -53,7 +55,7 @@ function useNativeMenu(actions: ReturnType<typeof useProjectActions>): void {
 export function App() {
   const state = useAppState();
   const dispatch = useDispatch();
-  const { drawing } = useResolvedDrawing();
+  const { drawing, paramIssues } = useResolvedDrawing();
   const actions = useProjectActions();
 
   const sharedLoadError = useStartup();
@@ -81,7 +83,8 @@ export function App() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  const hasIssues = drawing.issues.length > 0 || !!sharedLoadError;
+  const issueCount = drawing.issues.length + (sharedLoadError ? 1 : 0);
+  const [hasSetAside] = useState(() => readSetAside().length > 0);
 
   return (
     <div className="app">
@@ -95,14 +98,14 @@ export function App() {
       <ProjectBar />
       <div className="app-body">
         <ProjectsPanel />
-        <div className="sidebar left">
+        <SidePanel side="left" title="Parameters" problems={paramIssues.length} startOpen={hasSetAside}>
           <SetAsidePanel />
           <ParamsPanel />
-        </div>
+        </SidePanel>
         <Canvas />
-        <div className="sidebar right">
+        <SidePanel side="right" title="Properties" problems={issueCount}>
           <PropertyPanel />
-          {hasIssues && (
+          {issueCount > 0 && (
             <div className="panel issues-panel">
               <h3>Issues</h3>
               <ul className="issue-list">
@@ -116,7 +119,7 @@ export function App() {
               </ul>
             </div>
           )}
-        </div>
+        </SidePanel>
       </div>
       {state.printDialogOpen && <PrintDialog />}
       {state.loginDialogOpen && <LoginDialog />}

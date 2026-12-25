@@ -168,6 +168,73 @@ try {
   await clickAt(keys, 35, 60);
   await check("switching tools finishes a polyline", async () => /polyline/i.test(await keys.locator(".property-panel h3").innerText()));
 
+  // Undo and redo.
+  const undoing = await openFresh();
+  const button = (name) => undoing.getByRole("button", { name, exact: true });
+  const corner = () => undoing.locator(".property-panel label", { hasText: "corner.x" }).locator("input").inputValue();
+  await clickAt(undoing, 60, 0); // the plate's edge
+  const canvasBox = await undoing.locator("canvas").boundingBox();
+  const screen = (x, y) => [canvasBox.x + canvasBox.width / 2 + (x - 60) * 4, canvasBox.y + canvasBox.height / 2 - (y - 40) * 4];
+  await undoing.mouse.move(...screen(0, 0));
+  await undoing.mouse.down();
+  await undoing.mouse.move(...screen(-20, -10), { steps: 8 });
+  await undoing.mouse.up();
+  await check("dragging moves the corner", async () => (await corner()) === "-20");
+  await undoing.keyboard.press("Control+z");
+  await check("one undo takes back a whole drag", async () => (await corner()) === "0" && !(await unsaved(undoing)));
+  await check("there is nothing more to undo", async () => button("Undo").isDisabled());
+  await undoing.keyboard.press("Control+Shift+z");
+  await check("redo brings it back", async () => (await corner()) === "-20" && (await button("Redo").isDisabled()));
+  await button("Undo").click();
+  await clickAt(undoing, ...HOLE1);
+  await radius(undoing).fill("=hole_d");
+  await undoing.keyboard.press("Control+z");
+  await check("undo in a field takes back the typing", async () => (await radius(undoing).inputValue()) === "=hole_d / 2");
+  await clickAt(undoing, 60, 60); // empty space: leaves the field
+  await undoing.keyboard.press("p");
+  await radius(undoing).waitFor({ state: "detached" });
+  for (const p of [
+    [20, 60],
+    [50, 60],
+    [50, 50],
+  ])
+    await clickAt(undoing, ...p);
+  await undoing.keyboard.press("Control+z");
+  await undoing.keyboard.press("Enter");
+  await undoing.keyboard.press("s");
+  await clickAt(undoing, 35, 60);
+  await check(
+    "undo while drawing takes back the last click",
+    async () => (await undoing.locator(".property-panel legend").allInnerTexts()).join().toLowerCase() === "segment 1",
+  );
+
+  // Dialogs.
+  await button("About / Help").click();
+  await check("a dialog takes the focus", async () => undoing.evaluate(() => document.activeElement.closest("dialog") !== null));
+  await undoing.keyboard.press("Control+z");
+  await undoing.keyboard.press("Escape");
+  await check("Esc closes it and gives the focus back", async () =>
+    undoing.evaluate(() => !document.querySelector("dialog") && document.activeElement.classList.contains("help-btn")),
+  );
+  await check("undo does nothing behind a dialog", async () => (await undoing.locator(".property-panel legend").count()) === 1);
+  await button("About / Help").click();
+  await undoing.locator("dialog h2").click();
+  await settle(undoing);
+  await check("a click inside a dialog leaves it open", async () => (await undoing.locator("dialog").count()) === 1);
+  await undoing.mouse.click(5, 5);
+  await check("a click outside closes it", async () => (await undoing.locator("dialog").count()) === 0);
+
+  // Side panels.
+  await undoing.getByRole("button", { name: "Hide Parameters" }).click();
+  await check("a collapsed panel leaves its room to the canvas", async () => (await undoing.locator("canvas").boundingBox()).x < 40);
+  await undoing.reload();
+  await check(
+    "...and stays collapsed after a reload",
+    async () => (await undoing.getByRole("button", { name: "Show Parameters" }).count()) === 1,
+  );
+  await undoing.getByRole("button", { name: "Show Parameters" }).click();
+  await check("...until it is opened again", async () => undoing.locator(".params-panel textarea").isVisible());
+
   // The desktop shell's menu shortcuts leave the focus in the field; the bridge is faked here.
   const desktop = await openFresh(() => {
     window.wafflecadNative = {
