@@ -90,7 +90,15 @@ function buildMenu(): void {
     },
     {
       label: "Edit",
-      submenu: [{ role: "undo" }, { role: "redo" }, { type: "separator" }, { role: "cut" }, { role: "copy" }, { role: "paste" }],
+      submenu: [
+        // The page handles these keys itself; registering them here too would undo twice. (macOS only asks the menu for unhandled keys.)
+        { label: "Undo", accelerator: "CmdOrCtrl+Z", registerAccelerator: false, click: () => sendMenuAction("undo") },
+        { label: "Redo", accelerator: "CmdOrCtrl+Shift+Z", registerAccelerator: false, click: () => sendMenuAction("redo") },
+        { type: "separator" },
+        { role: "cut" },
+        { role: "copy" },
+        { role: "paste" },
+      ],
     },
     {
       label: "View",

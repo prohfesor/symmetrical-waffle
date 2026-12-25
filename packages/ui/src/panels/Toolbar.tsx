@@ -1,5 +1,6 @@
 import React from "react";
 import { useAppState, useDispatch } from "../state/store.js";
+import { useUndo } from "../state/useUndo.js";
 import { TOOLS } from "../tools/types.js";
 
 export interface ToolbarProps {
@@ -13,58 +14,77 @@ export interface ToolbarProps {
 export function Toolbar({ onNew, onSave, onOpen, onExportDxf, onOpenPrint }: ToolbarProps) {
   const state = useAppState();
   const dispatch = useDispatch();
+  const history = useUndo();
   const activeTool = TOOLS.find((t) => t.id === state.tool)!;
+  const hint = `${activeTool.hint} Space+drag pans, scrolling zooms, Shift keeps angles to 15\u00b0 steps.`;
 
   return (
     <div className="toolbar">
-      <div className="toolbar-group">
-        <button onClick={onNew}>New</button>
-        <button title="Open a local .wafflecad.json project file" onClick={onOpen}>
-          Open File...
-        </button>
-        <button title="Save to a local .wafflecad.json project file (not your account -- see Save to Cloud)" onClick={onSave}>
-          Save File
-        </button>
-        <button onClick={onExportDxf}>Export DXF</button>
-        <button onClick={onOpenPrint}>Print / Export PDF...</button>
-      </div>
-      <div className="toolbar-group">
-        {TOOLS.map((t) => (
-          <button
-            key={t.id}
-            className={t.id === state.tool ? "active" : ""}
-            title={`${t.hint} (shortcut: ${t.shortcut})`}
-            onClick={() => dispatch({ type: "SET_TOOL", tool: t.id })}
-          >
-            {t.label} <span className="shortcut-hint">({t.shortcut})</span>
+      <div className="toolbar-row">
+        <div className="toolbar-group">
+          <button onClick={onNew}>New</button>
+          <button title="Open a local .wafflecad.json project file" onClick={onOpen}>
+            Open File...
           </button>
-        ))}
-      </div>
-      <div className="toolbar-group">
-        <button
-          className={state.objectSnap ? "active" : ""}
-          title="Snap new points onto existing geometry (endpoints, centers, ...)"
-          onClick={() => dispatch({ type: "TOGGLE_OBJECT_SNAP" })}
-        >
-          Object Snap <span className="shortcut-hint">(F3)</span>
-        </button>
-        <button
-          className={state.gridSnap ? "active" : ""}
-          title="Snap new points to the nearest 1mm grid intersection"
-          onClick={() => dispatch({ type: "TOGGLE_GRID_SNAP" })}
-        >
-          Grid Snap <span className="shortcut-hint">(F9)</span>
-        </button>
-      </div>
-      {/* A fixed-height row of its own, so switching tools never changes the toolbar's height (which would shift the canvas). */}
-      <div className="toolbar-footer">
-        <div className="toolbar-hint">
-          {activeTool.hint} Space+drag or middle/right-click-drag to pan; scroll to zoom; press S to return to Select; hold Shift to
-          constrain angles to 15&deg; steps.
+          <button title="Save to a local .wafflecad.json project file (not your account -- see Save to Cloud)" onClick={onSave}>
+            Save File
+          </button>
+          <button onClick={onExportDxf}>Export DXF</button>
+          <button onClick={onOpenPrint}>Print / Export PDF...</button>
         </div>
-        <button className="help-btn" title="About / Help" onClick={() => dispatch({ type: "SET_HELP_DIALOG", open: true })}>
-          ?
-        </button>
+        <div className="toolbar-group">
+          <button disabled={state.history.past.length === 0} title="Undo (Ctrl+Z)" onClick={history.undo}>
+            Undo
+          </button>
+          <button disabled={state.history.future.length === 0} title="Redo (Ctrl+Shift+Z or Ctrl+Y)" onClick={history.redo}>
+            Redo
+          </button>
+        </div>
+        <div className="toolbar-group">
+          {TOOLS.map((t) => (
+            <button
+              key={t.id}
+              className={t.id === state.tool ? "active" : ""}
+              aria-pressed={t.id === state.tool}
+              title={`${t.hint} (shortcut: ${t.shortcut})`}
+              onClick={() => dispatch({ type: "SET_TOOL", tool: t.id })}
+            >
+              {t.label} <span className="shortcut-hint">{t.shortcut}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      {/* The hint stays on one line, so switching tools never changes the toolbar's height (which would shift the canvas). */}
+      <div className="toolbar-row toolbar-footer">
+        <div className="toolbar-hint" title={hint}>
+          {hint}
+        </div>
+        <div className="toolbar-group">
+          <button
+            className={state.objectSnap ? "active" : ""}
+            aria-pressed={state.objectSnap}
+            title="Snap new points onto existing geometry (endpoints, centers, ...)"
+            onClick={() => dispatch({ type: "TOGGLE_OBJECT_SNAP" })}
+          >
+            Object Snap <span className="shortcut-hint">F3</span>
+          </button>
+          <button
+            className={state.gridSnap ? "active" : ""}
+            aria-pressed={state.gridSnap}
+            title="Snap new points to the nearest 1mm grid intersection"
+            onClick={() => dispatch({ type: "TOGGLE_GRID_SNAP" })}
+          >
+            Grid Snap <span className="shortcut-hint">F9</span>
+          </button>
+          <button
+            className="help-btn"
+            title="About / Help"
+            aria-label="About / Help"
+            onClick={() => dispatch({ type: "SET_HELP_DIALOG", open: true })}
+          >
+            ?
+          </button>
+        </div>
       </div>
     </div>
   );

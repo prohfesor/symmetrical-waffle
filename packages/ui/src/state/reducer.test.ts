@@ -240,4 +240,72 @@ describe("reducer", () => {
     expect(state.document.title).toBe("Recovered");
     expect(isDirty(state)).toBe(true);
   });
+
+  describe("undo and redo", () => {
+    const add = (id: string): Action => ({ type: "ADD_ENTITY", entity: line(id) });
+    const ids = (state: AppState) => state.document.entities.map((e) => e.id).slice(createInitialState().document.entities.length);
+
+    it("steps back and forward through edits, and undoing everything is clean again", () => {
+      const edited = run(createInitialState(), add("a"), add("b"));
+      const back = run(edited, { type: "UNDO" });
+      expect(ids(back)).toEqual(["a"]);
+      expect(ids(run(back, { type: "REDO" }))).toEqual(["a", "b"]);
+      const start = run(back, { type: "UNDO" });
+      expect(isDirty(start)).toBe(false);
+      expect(run(start, { type: "UNDO" })).toBe(start);
+    });
+
+    it("undoing past a save makes the project unsaved, and redoing back to it saved", () => {
+      const edited = run(createInitialState(), add("a"));
+      const undone = run(edited, markSaved(edited), { type: "UNDO" });
+      expect(isDirty(undone)).toBe(true);
+      expect(isDirty(run(undone, { type: "REDO" }))).toBe(false);
+    });
+
+    it("a new edit drops what could have been redone", () => {
+      const state = run(createInitialState(), add("a"), { type: "UNDO" }, add("b"), { type: "REDO" });
+      expect(ids(state)).toEqual(["b"]);
+    });
+
+    it("typing in a field is one step, and so is each drag", () => {
+      const move = (x: number): Action => ({
+        type: "UPDATE_ENTITY",
+        id: "a",
+        entity: { ...line("a"), p1: { kind: "free", x, y: 0 } } as Entity,
+        dragging: true,
+      });
+      const start = createInitialState();
+      const typed = run(start, { type: "SET_PARAMS_TEXT", text: "x" }, { type: "SET_PARAMS_TEXT", text: "x = 1" });
+      expect(run(typed, { type: "UNDO" }).paramsText).toBe(start.paramsText);
+
+      const dragged = run(typed, { type: "END_EDIT" }, add("a"), move(1), move(2), { type: "END_EDIT" }, move(3), move(4), {
+        type: "END_EDIT",
+      });
+      const x = (s: AppState) => (s.document.entities.find((e) => e.id === "a") as { p1: { x: number } }).p1.x;
+      const once = run(dragged, { type: "UNDO" });
+      expect(x(once)).toBe(2);
+      expect(x(run(once, { type: "UNDO" }))).toBe(0);
+    });
+
+    it("brings back a deleted entity with its dimensions, and only keeps a selection that still exists", () => {
+      const start = createInitialState();
+      const { entityId } = start.document.dimensions[0].target as { entityId: string };
+      const removed = run(start, { type: "REMOVE_ENTITY", id: entityId });
+      expect(run(removed, { type: "UNDO" }).document).toBe(start.document);
+
+      const selected = run(start, add("a"), { type: "SET_SELECTION", selection: { kind: "entity", id: "a" } });
+      expect(run(selected, { type: "UNDO" }).selection).toBeNull();
+      expect(run(selected, add("b"), { type: "UNDO" }).selection).toEqual({ kind: "entity", id: "a" });
+    });
+
+    it("does not reach into the previously opened project", () => {
+      const state = run(createInitialState(), add("a"), { type: "NEW_PROJECT" });
+      expect(run(state, { type: "UNDO" })).toBe(state);
+    });
+
+    it("keeps a limited number of steps", () => {
+      const state = run(createInitialState(), ...Array.from({ length: 250 }, (_, i) => add(`e${i}`)));
+      expect(state.history.past).toHaveLength(200);
+    });
+  });
 });

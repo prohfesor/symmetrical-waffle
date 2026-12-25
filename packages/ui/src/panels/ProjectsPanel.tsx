@@ -49,7 +49,11 @@ export function ProjectsPanel() {
       <div className="projects-inner">
         <div className="projects-header">
           <h3>Projects</h3>
-          <button className="panel-close" title="Hide projects panel" onClick={() => dispatch({ type: "SET_PROJECTS_PANEL", open: false })}>
+          <button
+            className="sidebar-toggle"
+            title="Hide projects panel"
+            onClick={() => dispatch({ type: "SET_PROJECTS_PANEL", open: false })}
+          >
             &laquo;
           </button>
         </div>
@@ -72,13 +76,13 @@ export function ProjectsPanel() {
             <ul className="project-list">
               {drawings?.map((d) => (
                 <li key={d.id} className={state.cloudBinding?.id === d.id ? "current" : ""}>
-                  <div className="project-list-main" onClick={() => handleOpen(d.id)}>
+                  <button className="project-list-main" onClick={() => handleOpen(d.id)}>
                     <span className="project-list-title">{d.title}</span>
                     <span className="project-list-meta">
                       {d.visibility} &middot; {new Date(d.updatedAt).toLocaleDateString()}
                     </span>
-                  </div>
-                  <button className="danger" title="Delete" onClick={() => handleDelete(d.id)}>
+                  </button>
+                  <button className="danger icon-button" title="Delete" aria-label={`Delete ${d.title}`} onClick={() => handleDelete(d.id)}>
                     &times;
                   </button>
                 </li>

@@ -27,7 +27,7 @@ function MirrorFields({ entity, update }: { entity: MirrorEntity; update: (next:
         resolved={axis?.p2 ?? origin}
         onChange={(p2) => update({ ...entity, axis: { ...entity.axis, p2 } })}
       />
-      <div className="inline-fields">
+      <div className="button-row">
         <button
           title="Make the axis vertical, through axis p1"
           onClick={() => update(withAxisDirection(entity, "vertical", axis?.p1 ?? origin))}
@@ -48,7 +48,12 @@ function MirrorFields({ entity, update }: { entity: MirrorEntity; update: (next:
           {entity.sources.map((id) => (
             <li key={id}>
               <code>{id}</code>{" "}
-              <button title="Stop mirroring this" onClick={() => update({ ...entity, sources: entity.sources.filter((s) => s !== id) })}>
+              <button
+                className="icon-button"
+                title="Stop mirroring this"
+                aria-label={`Stop mirroring ${id}`}
+                onClick={() => update({ ...entity, sources: entity.sources.filter((s) => s !== id) })}
+              >
                 &times;
               </button>
             </li>

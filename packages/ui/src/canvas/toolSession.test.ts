@@ -1,7 +1,16 @@
 import { ResolvedDrawing, ResolvedEntity } from "@wafflecad/core";
 import { describe, expect, it } from "vitest";
 import { ClickPoint } from "../tools/build.js";
-import { advanceTool, angleSnapReference, EMPTY_SESSION, finishActiveTool, finishPolyline, leaveTool, ToolSession } from "./toolSession.js";
+import {
+  advanceTool,
+  angleSnapReference,
+  EMPTY_SESSION,
+  finishActiveTool,
+  finishPolyline,
+  leaveTool,
+  ToolSession,
+  undoToolClick,
+} from "./toolSession.js";
 
 const at = (x: number, y: number, snapRef: string | null = null): ClickPoint => ({ world: { x, y }, snapRef });
 const emptyDrawing = { entities: [], dimensions: [], namedPoints: {}, issues: [], bounds: null } as unknown as ResolvedDrawing;
@@ -213,5 +222,26 @@ describe("mirror tool", () => {
   it("clicking entities during the axis stage doesn't change the pick", () => {
     const staged = finishActiveTool("mirror", click(EMPTY_SESSION, 5, 0).session).session;
     expect(click(staged, 5, 0).session.picked).toEqual(["l1"]);
+  });
+});
+
+describe("undoing while drawing", () => {
+  it("takes back one click at a time", () => {
+    const { session } = play("polyline", [at(0, 0), at(10, 0), at(10, 10)]);
+    expect(undoToolClick(session)?.clicks).toHaveLength(2);
+    expect(undoToolClick(EMPTY_SESSION)).toBeNull();
+  });
+
+  it("steps back through the mirror tool's stages", () => {
+    const axis: ToolSession = { ...EMPTY_SESSION, picked: ["a", "b"], axisStage: true, clicks: [at(0, 0)] };
+    const steps = [axis];
+    for (let s = undoToolClick(axis); s; s = undoToolClick(s)) steps.push(s);
+    expect(steps.map((s) => [s.clicks.length, s.axisStage, s.picked.length])).toEqual([
+      [1, true, 2],
+      [0, true, 2],
+      [0, false, 2],
+      [0, false, 1],
+      [0, false, 0],
+    ]);
   });
 });
