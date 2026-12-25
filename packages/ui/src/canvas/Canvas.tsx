@@ -2,6 +2,7 @@ import { Vec2 } from "@wafflecad/core";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isDialogOpen, type Viewport } from "../state/reducer.js";
 import { useAppState, useDispatch, useResolvedDrawing } from "../state/store.js";
+import { useUndoClick } from "../state/useUndo.js";
 import { isDraggableFreePoint, withMovedPoint } from "../tools/pointAccess.js";
 import { commitFocusedField } from "../util/focus.js";
 import { hitTestAxes, hitTestDimensions, hitTestEntities } from "./hitTest.js";
@@ -16,6 +17,7 @@ import {
   leaveTool,
   Step,
   ToolSession,
+  undoToolClick,
 } from "./toolSession.js";
 import { CanvasSize, panViewport, screenToWorld, zoomViewportAt } from "./transform.js";
 import { isTypingTarget, useModifierKeys } from "./useModifierKeys.js";
@@ -77,6 +79,18 @@ export function Canvas() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a tool change matters, not what is drawn meanwhile
   }, [state.tool]);
 
+  // A half-drawn shape can be anchored to, and a drag can be moving, something the new version of the drawing doesn't have.
+  useLayoutEffect(() => {
+    setSession(EMPTY_SESSION);
+    setDrag(null);
+  }, [state.drawingSerial]);
+
+  useUndoClick(() => {
+    const previous = undoToolClick(session);
+    if (previous) setSession(previous);
+    return previous !== null;
+  });
+
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
@@ -103,7 +117,7 @@ export function Canvas() {
       if (isTypingTarget(e.target) || isDialogOpen(state)) return;
       if (e.key === "Escape") {
         setSession(EMPTY_SESSION);
-        setDrag(null);
+        endGesture();
       } else if (e.key === "Enter") {
         applyStep(finishActiveTool(state.tool, session));
       }
@@ -210,7 +224,10 @@ export function Canvas() {
       const entity = state.document.entities.find((en) => en.id === drag.entityId);
       if (entity) {
         const target = dragTarget(raw, drag);
-        dispatch({ type: "UPDATE_ENTITY", id: entity.id, entity: withMovedPoint(entity, drag.pointName, target.x, target.y) });
+        const moved = withMovedPoint(entity, drag.pointName, target.x, target.y);
+        // Merely clicking a point can report a move too, but there is nothing to undo then.
+        if (JSON.stringify(moved) !== JSON.stringify(entity))
+          dispatch({ type: "UPDATE_ENTITY", id: entity.id, entity: moved, dragging: true });
       }
     }
   }
@@ -218,6 +235,7 @@ export function Canvas() {
   function endGesture() {
     setPan(null);
     setDrag(null);
+    dispatch({ type: "END_EDIT" });
   }
 
   function onPointerLeave() {

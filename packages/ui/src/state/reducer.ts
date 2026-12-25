@@ -4,6 +4,7 @@ import { BUILT_FOR_LOCAL_STORAGE, StorageMode } from "../io/projectStore.js";
 import { createSampleDocument } from "../sample/sampleDocument.js";
 import { BLANK_PARAMS_TEXT, SAMPLE_PARAMS_TEXT } from "../sample/sampleParams.js";
 import type { ToolId } from "../tools/types.js";
+import { EMPTY_HISTORY, endGroup, History, recordEdit, redo, Travel, undo } from "./history.js";
 
 export type Selection = { kind: "entity"; id: string } | { kind: "dimension"; id: string } | null;
 
@@ -34,6 +35,9 @@ export interface AppState extends Project {
   baseline: Project;
   /** Changes whenever a different project is loaded or started, so a slow save can tell that its project is gone. */
   projectSerial: number;
+  history: History<Project>;
+  /** Changes whenever the drawing is swapped for another version (loaded, new, undone, redone): a half-drawn shape may refer to things now gone. */
+  drawingSerial: number;
   /** True while the drawing is still exactly what the share link in the address bar points at. */
   openedFromLink: boolean;
   selection: Selection;
@@ -65,11 +69,16 @@ export type Action =
   | { type: "SET_PARAMS_TEXT"; text: string }
   | { type: "SET_DOCUMENT_TITLE"; title: string }
   | { type: "ADD_ENTITY"; entity: Entity }
-  | { type: "UPDATE_ENTITY"; id: string; entity: Entity }
+  /** `dragging` marks the steps of one drag, which are undone together. */
+  | { type: "UPDATE_ENTITY"; id: string; entity: Entity; dragging?: boolean }
   | { type: "REMOVE_ENTITY"; id: string }
   | { type: "ADD_DIMENSION"; dimension: Dimension }
   | { type: "UPDATE_DIMENSION"; id: string; dimension: Dimension }
   | { type: "REMOVE_DIMENSION"; id: string }
+  /** A drag or a visit to a text field is over: what follows is a separate undo step. */
+  | { type: "END_EDIT" }
+  | { type: "UNDO" }
+  | { type: "REDO" }
   // View / tools
   | { type: "SET_SELECTION"; selection: Selection }
   | { type: "SET_TOOL"; tool: ToolId }
@@ -95,6 +104,8 @@ export function createInitialState(): AppState {
     ...project,
     baseline: project,
     projectSerial: 0,
+    history: EMPTY_HISTORY,
+    drawingSerial: 0,
     openedFromLink: false,
     selection: null,
     tool: "select",
@@ -139,13 +150,46 @@ function dropSelection(selection: Selection, kind: "entity" | "dimension", id: s
   return selection?.kind === kind && selection.id === id ? null : selection;
 }
 
+function exists(document: DrawingDocument, selection: Selection): boolean {
+  const list: { id: string }[] = selection?.kind === "dimension" ? document.dimensions : document.entities;
+  return list.some((item) => item.id === selection?.id);
+}
+
+/** Shows another version of the same project. */
+function travelTo(state: AppState, travel: Travel<Project> | null): AppState {
+  if (!travel) return state;
+  const { project, history } = travel;
+  const selection = exists(project.document, state.selection) ? state.selection : null;
+  return { ...state, ...project, history, selection, drawingSerial: state.drawingSerial + 1 };
+}
+
+function currentProject({ document, paramsText }: AppState): Project {
+  return { document, paramsText };
+}
+
+/** Edits that arrive as a stream (a keystroke or a mouse move at a time) and are undone as one. */
+function editGroup(action: Action): string | null {
+  switch (action.type) {
+    case "SET_PARAMS_TEXT":
+    case "SET_DOCUMENT_TITLE":
+      return action.type;
+    case "UPDATE_DIMENSION":
+      return `dimension ${action.id}`;
+    case "UPDATE_ENTITY":
+      return action.dragging ? `drag ${action.id}` : null;
+    default:
+      return null;
+  }
+}
+
 export function reducer(state: AppState, action: Action): AppState {
-  const next = reduce(state, action);
+  let next = reduce(state, action);
+  const changed = next.document !== state.document || next.paramsText !== state.paramsText;
+  // A change that didn't swap the whole drawing is an edit, whichever action made it.
+  if (changed && next.drawingSerial === state.drawingSerial)
+    next = { ...next, history: recordEdit(state.history, currentProject(state), editGroup(action)) };
   // Once edited or saved, the drawing is no longer the one the link points at.
-  const leftLink =
-    state.openedFromLink &&
-    action.type !== "LOAD_PROJECT" &&
-    (action.type === "MARK_SAVED" || next.document !== state.document || next.paramsText !== state.paramsText);
+  const leftLink = state.openedFromLink && action.type !== "LOAD_PROJECT" && (action.type === "MARK_SAVED" || changed);
   return leftLink ? { ...next, openedFromLink: false } : next;
 }
 
@@ -157,6 +201,8 @@ function reduce(state: AppState, action: Action): AppState {
         ...action.project,
         baseline: action.restored ? state.baseline : action.project,
         projectSerial: state.projectSerial + 1,
+        history: EMPTY_HISTORY,
+        drawingSerial: state.drawingSerial + 1,
         openedFromLink: action.fromLink === true,
         selection: null,
         cloudBinding: action.binding,
@@ -166,7 +212,16 @@ function reduce(state: AppState, action: Action): AppState {
         document: { ...createEmptyDocument(), units: state.document.units, title: "Untitled" },
         paramsText: BLANK_PARAMS_TEXT,
       };
-      return { ...state, ...project, baseline: project, projectSerial: state.projectSerial + 1, selection: null, cloudBinding: null };
+      return {
+        ...state,
+        ...project,
+        baseline: project,
+        projectSerial: state.projectSerial + 1,
+        history: EMPTY_HISTORY,
+        drawingSerial: state.drawingSerial + 1,
+        selection: null,
+        cloudBinding: null,
+      };
     }
     case "MARK_SAVED":
       if (action.serial !== state.projectSerial) return state; // another project has been opened meanwhile
@@ -207,6 +262,14 @@ function reduce(state: AppState, action: Action): AppState {
         ...withDocument(state, { dimensions: state.document.dimensions.filter((d) => d.id !== action.id) }),
         selection: dropSelection(state.selection, "dimension", action.id),
       };
+    case "END_EDIT": {
+      const history = endGroup(state.history);
+      return history === state.history ? state : { ...state, history };
+    }
+    case "UNDO":
+      return travelTo(state, undo(state.history, currentProject(state)));
+    case "REDO":
+      return travelTo(state, redo(state.history, currentProject(state)));
 
     case "SET_SELECTION":
       return { ...state, selection: action.selection };

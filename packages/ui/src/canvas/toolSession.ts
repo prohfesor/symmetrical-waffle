@@ -156,6 +156,15 @@ export function leaveTool(tool: ToolId, session: ToolSession): Step {
   return { session: EMPTY_SESSION, commit };
 }
 
+/** Undo while drawing: takes back the last click (or mirror pick). Null when nothing is in progress. */
+export function undoToolClick(session: ToolSession): ToolSession | null {
+  if (session.clicks.length > 0) return { ...session, clicks: session.clicks.slice(0, -1) };
+  if (session.dimTarget !== null) return { ...session, dimTarget: null };
+  if (session.axisStage) return { ...session, axisStage: false };
+  if (session.picked.length > 0) return { ...session, picked: session.picked.slice(0, -1) };
+  return null;
+}
+
 /** Two-click dimension flow: first click picks the entity, second places the dimension. */
 function advanceDimension(
   session: ToolSession,

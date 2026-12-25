@@ -27,6 +27,7 @@ export function FormulaInput({ label, value, resolvedValue, onChange }: FormulaI
       <span>{label}</span>
       <input
         value={text}
+        data-typed={text !== toEditText(value)}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
