@@ -1,5 +1,5 @@
 import { Vec2 } from "@wafflecad/core";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isDialogOpen, type Viewport } from "../state/reducer.js";
 import { useAppState, useDispatch, useResolvedDrawing } from "../state/store.js";
 import { isDraggableFreePoint, withMovedPoint } from "../tools/pointAccess.js";
@@ -68,8 +68,9 @@ export function Canvas() {
   const hitRadius = HIT_PX / state.viewport.zoom;
 
   // Switching tools finishes a polyline and abandons anything else half-drawn.
+  // A layout effect, so that the finished polyline is on the canvas before the next click can arrive.
   const previousTool = useRef(state.tool);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (previousTool.current === state.tool) return;
     applyStep(leaveTool(previousTool.current, session));
     previousTool.current = state.tool;
